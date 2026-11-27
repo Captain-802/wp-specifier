@@ -7818,6 +7818,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       notes,
       type,
       supportCondition: support,
+      loadType: options.loadType,
       head,
       base,
       ties,
@@ -7830,7 +7831,36 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     };
   }
 
+  // The cantilever base connection TYPE only (owner, 27 Nov 2026): the type
+  // name (U-A ... U-G, L-A ... L-G, or special design past the last one), its
+  // moment capacity and the base moment that chose it - M = W.H/2 for a UDL,
+  // W.H for a top point load, W the post's final ULS capacity. The plate
+  // design, drawings, anchors and weights stay switched off. Null for a
+  // simply supported post.
+  function baseTypeSummary(result) {
+    if (!result || result.supportCondition !== "cantilever" || !result.base) return null;
+    const types = DB.basePlates
+      .filter((p) => p.family === result.type && Number.isFinite(p.capacity_kNm))
+      .map((p) => ({ code: p.code, capacity_kNm: p.capacity_kNm }));
+    const largest = types.reduce((a, p) => (!a || p.capacity_kNm > a.capacity_kNm ? p : a), null);
+    const plate = result.base.plate;
+    const special = !plate || !Number.isFinite(plate.capacity_kNm);
+    const isPoint = result.loadType === "tipPointLoad";
+    return {
+      name: special ? "Special design" : plate.code,
+      code: special ? null : plate.code,
+      special,
+      capacity_kNm: special ? null : plate.capacity_kNm,
+      moment_kNm: result.base.moment_kNm,
+      momentRule: isPoint ? "W·H" : "W·H/2",
+      largestCode: largest ? largest.code : null,
+      largestCapacity_kNm: largest ? largest.capacity_kNm : null,
+      types
+    };
+  }
+
   windpost.connectionSelectionEngine = Object.freeze({
+    baseTypeSummary,
     BOLT_FAMILIES,
     NOT_APPLICABLE,
     CANTILEVER_BASE_AUTO,
@@ -7925,11 +7955,45 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
 
   // Section 5. Connections, bolts and base plates are switched off for this
   // release, so this reports the windpost weight and the supplied ties only.
-  function connectionsSection(c) {
+  // A moment capacity as listed (2.376, 3.432), at least 2 dp (2.70, 7.80).
+  const kNm = (value) => {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "—";
+    const three = number.toFixed(3);
+    return three.endsWith("0") ? number.toFixed(2) : three;
+  };
+
+  // Cantilever posts: the base connection TYPE only (owner, 27 Nov 2026) -
+  // its name and moment capacity against the base moment. No plate design,
+  // drawings or anchors.
+  function baseTypeSection(design, c, number) {
+    const engine = windpost.connectionSelectionEngine;
+    const base = engine && engine.baseTypeSummary ? engine.baseTypeSummary(c) : null;
+    if (!base) return "";
+    const W = design.selected.finalCapacity_kN;
+    const H = Number(design.inputs.length_mm) / 1000;
+    const half = base.momentRule === "W·H" ? "" : "/2";
+    const check = base.special
+      ? `M = ${format(base.moment_kNm, 3)} kN·m &gt; ${escapeHtml(base.largestCode || "")} ${kNm(base.largestCapacity_kNm)} kN·m &rarr; special design`
+      : `M = ${format(base.moment_kNm, 3)} &le; ${kNm(base.capacity_kNm)} kN·m &rarr; ${escapeHtml(base.name)}`;
+    return `
+        <section class="report-section">
+          <h3>${number}. Cantilever base connection type</h3>
+          <table>
+            <tr><td>Base connection type</td><td><strong>${escapeHtml(base.name)}</strong></td><td>Type capacity</td><td>${base.special ? "—" : `${kNm(base.capacity_kNm)} kN·m`}</td></tr>
+          </table>
+          <div class="calculation-grid compact">
+            <div class="calc-line"><span>Base moment M = ${base.momentRule} (W = final ULS capacity)</span><strong>${format(W, 2)} &times; ${format(H, 3)}${half} = ${format(base.moment_kNm, 3)} kN·m</strong></div>
+            <div class="calc-line"><span>First type whose capacity covers M</span><strong>${check}</strong></div>
+          </div>
+        </section>`;
+  }
+
+  function connectionsSection(c, number) {
     if (!c) return "";
     return `
         <section class="report-section">
-          <h3>5. Windpost weight and supplied ties</h3>
+          <h3>${number}. Windpost weight and supplied ties</h3>
           ${supplyTable(c)}
           <div class="calculation-grid compact">
             <div class="calc-line"><span>Post weight = blank &times; t &times; L &times; &rho;</span><strong>${format(c.post.blankWidth_mm, 2)} &times; L &times; ${format(c.post.kgPerMetre, 3)} kg/m &rarr; ${format(c.post.weight_kg, 3)} kg</strong></div>
@@ -8061,7 +8125,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
           </div>
         </section>
 
-        ${connectionsSection(connections)}
+        ${baseTypeSection(design, connections, 5)}
+        ${connectionsSection(connections, inputs.supportCondition === "cantilever" && connections ? 6 : 5)}
 
         <section class="report-conclusion">
           <span>Final usable ULS capacity</span>
@@ -9419,6 +9484,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
               <div><dt>Wall construction</dt><dd>${this.number(wall.innerLeafThickness_mm, 0)} / ${this.number(wall.cavityWidth_mm, 0)} / ${this.number(wall.outerLeafThickness_mm, 0)} mm</dd></div>
             </dl>
           </section>
+          ${this.cantileverBaseHtml(design, connections)}
           ${this.designDataNoteHtml()}
           ${alternatives}
           <div class="result-actions">
@@ -9501,6 +9567,37 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
 
     supportLabel(value) {
       return value === "cantilever" ? "Cantilever" : "Simply supported";
+    },
+
+    // Cantilever posts: which base connection type to use (U-A ... U-G,
+    // L-A ... L-G) and its moment capacity - the type name only; the plate
+    // design, drawings and anchors stay switched off.
+    cantileverBaseHtml(design, connections) {
+      const engine = windpost.connectionSelectionEngine;
+      const base = engine && engine.baseTypeSummary ? engine.baseTypeSummary(connections) : null;
+      if (!base) return "";
+      const kNm = (value) => this.kNm(value);
+      const W = design.selected.finalCapacity_kN;
+      const H = design.inputs.length_mm / 1000;
+      const capacity = base.special
+        ? `beyond ${this.escape(base.largestCode || "the largest type")} (${kNm(base.largestCapacity_kNm)} kN·m)`
+        : `${kNm(base.capacity_kNm)} kN·m`;
+      return `<section class="result-block">
+            <h3>Cantilever base connection</h3>
+            <dl class="result-list">
+              <div><dt>Base connection type</dt><dd><strong>${this.escape(base.name)}</strong></dd></div>
+              <div><dt>Type capacity</dt><dd>${capacity}</dd></div>
+              <div><dt>Base moment, M = ${base.momentRule}</dt><dd>${this.number(W, 2)} × ${this.number(H, 3)}${base.momentRule === "W·H" ? "" : "/2"} = ${this.number(base.moment_kNm, 3)} kN·m</dd></div>
+            </dl>
+          </section>`;
+    },
+
+    // A moment capacity as listed (2.376, 3.432), at least 2 dp (2.70, 7.80).
+    kNm(value) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return "—";
+      const three = number.toFixed(3);
+      return three.endsWith("0") ? number.toFixed(2) : three;
     },
 
     familyLabel(type) {

@@ -148,6 +148,44 @@ assert(special.head.special && near(special.head.weight_kg, 2.5) && special.head
 assert(near(special.base.weight_kg, 2.299) && special.base.boltSku === "KM12/100  M12X100 Set Screw", "base keeps the library bracket U-B1B (2.299 kg, KM12/100)");
 // NOTE: the bolt-quantity matrix inherited from the workbook has no KM12/100 count under U-B1A / U-B1B (0); L-B1 has 2. Data gap for the owner to fill.
 
+// ---- cantilever base connection TYPE: name and capacity only ----------------
+// Owner, 27 Nov 2026: show which base connection type a cantilever U or L
+// post needs (U-A ..., L-A ...) with its moment capacity; nothing else.
+{
+  const ladder = (family) => W.connectionsDatabase.basePlates
+    .filter((p) => p.family === family && Number.isFinite(p.capacity_kNm))
+    .map((p) => `${p.code} ${p.capacity_kNm}`).join(", ");
+  assert(ladder("U") === "U-A 2.376, U-B 3.432, U-C 4.55, U-D 5.14, U-E 6.138, U-F 7.8, U-G 13.56", ladder("U"));
+  assert(ladder("L") === "L-A 2.7, L-B 3.16, L-C 4.75, L-D 6.138, L-E 7.7, L-F 10.56, L-G 11.35", ladder("L"));
+
+  const up95 = W.uSectionDatabase.sections.find((s) => s.name === "UP 95x60x6");
+  const cant = (type, section, loadType, H, Wk) => C.select({ type, supportCondition: "cantilever", loadType, length_mm: H, section, finalCapacity_kN: Wk, numberOfTies: 5 });
+  const at = (type, section, loadType, H, Wk) => C.baseTypeSummary(cant(type, section, loadType, H, Wk));
+  // M = W.H/2 (UDL): 4 kN x 1.5 m / 2 = 3.0 -> U-B (3.432); exactly at a capacity takes that type.
+  const ub = at("U", up95, "udl", 1500, 4);
+  assert(ub.name === "U-B" && ub.capacity_kNm === 3.432 && near(ub.moment_kNm, 3.0) && ub.momentRule === "W·H/2", JSON.stringify(ub));
+  assert(at("U", up95, "udl", 1000, 4.752).name === "U-A", "M = 2.376 exactly stays U-A");
+  assert(at("U", up95, "udl", 1000, 4.76).name === "U-B", "just over 2.376 moves to U-B");
+  // M = W.H (point load): 2 kN x 1.35 m = 2.70 -> L-A (2.70).
+  const la = at("L", lp150, "tipPointLoad", 1350, 2);
+  assert(la.name === "L-A" && la.capacity_kNm === 2.7 && la.momentRule === "W·H", JSON.stringify(la));
+  // Past the last type: special design, the largest type named.
+  const sd = at("U", up95, "tipPointLoad", 2200, 12);
+  assert(sd.special && sd.name === "Special design" && sd.largestCode === "U-G" && sd.largestCapacity_kNm === 13.56, JSON.stringify(sd));
+  // Simply supported posts have no base type.
+  assert(C.baseTypeSummary(lConn) === null, "no base type for a simply supported post");
+
+  // The record names the type and its capacity, and nothing of the plate.
+  const design = W.automaticSelectionEngine.runDesign({ type: "U", supportCondition: "cantilever", loadType: "udl", mode: "manual",
+    length_mm: 1500, selectedSectionName: "UP 95x60x6", wall: { innerLeafThickness_mm: 100, cavityWidth_mm: 150, outerLeafThickness_mm: 100 } });
+  const conn = cant("U", up95, "udl", 1500, design.selected.finalCapacity_kN);
+  const summary = C.baseTypeSummary(conn);
+  const record = W.designReportService.buildReport(design, conn);
+  assert(record.includes("5. Cantilever base connection type") && record.includes("6. Windpost weight and supplied ties"), "base type is section 5, weights move to 6");
+  assert(record.includes(`<strong>${summary.name}</strong>`) && record.includes(`${summary.capacity_kNm.toFixed(3).replace(/0$/, "")}`), "type name and capacity printed");
+  assert(!/bolt|anchor|RGM|stiffener|kg<\/td><td>.*plate/i.test(record), "no bolts, anchors or plate details in the record");
+}
+
 // ---- report carries the weights, not the fixings ---------------------------
 // Section 5 lists the windpost weight and the supplied ties only; the
 // connection and bolt schedule is switched off for this release even though

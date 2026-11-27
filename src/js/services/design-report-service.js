@@ -72,11 +72,45 @@
 
   // Section 5. Connections, bolts and base plates are switched off for this
   // release, so this reports the windpost weight and the supplied ties only.
-  function connectionsSection(c) {
+  // A moment capacity as listed (2.376, 3.432), at least 2 dp (2.70, 7.80).
+  const kNm = (value) => {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "—";
+    const three = number.toFixed(3);
+    return three.endsWith("0") ? number.toFixed(2) : three;
+  };
+
+  // Cantilever posts: the base connection TYPE only (owner, 27 Nov 2026) -
+  // its name and moment capacity against the base moment. No plate design,
+  // drawings or anchors.
+  function baseTypeSection(design, c, number) {
+    const engine = windpost.connectionSelectionEngine;
+    const base = engine && engine.baseTypeSummary ? engine.baseTypeSummary(c) : null;
+    if (!base) return "";
+    const W = design.selected.finalCapacity_kN;
+    const H = Number(design.inputs.length_mm) / 1000;
+    const half = base.momentRule === "W·H" ? "" : "/2";
+    const check = base.special
+      ? `M = ${format(base.moment_kNm, 3)} kN·m &gt; ${escapeHtml(base.largestCode || "")} ${kNm(base.largestCapacity_kNm)} kN·m &rarr; special design`
+      : `M = ${format(base.moment_kNm, 3)} &le; ${kNm(base.capacity_kNm)} kN·m &rarr; ${escapeHtml(base.name)}`;
+    return `
+        <section class="report-section">
+          <h3>${number}. Cantilever base connection type</h3>
+          <table>
+            <tr><td>Base connection type</td><td><strong>${escapeHtml(base.name)}</strong></td><td>Type capacity</td><td>${base.special ? "—" : `${kNm(base.capacity_kNm)} kN·m`}</td></tr>
+          </table>
+          <div class="calculation-grid compact">
+            <div class="calc-line"><span>Base moment M = ${base.momentRule} (W = final ULS capacity)</span><strong>${format(W, 2)} &times; ${format(H, 3)}${half} = ${format(base.moment_kNm, 3)} kN·m</strong></div>
+            <div class="calc-line"><span>First type whose capacity covers M</span><strong>${check}</strong></div>
+          </div>
+        </section>`;
+  }
+
+  function connectionsSection(c, number) {
     if (!c) return "";
     return `
         <section class="report-section">
-          <h3>5. Windpost weight and supplied ties</h3>
+          <h3>${number}. Windpost weight and supplied ties</h3>
           ${supplyTable(c)}
           <div class="calculation-grid compact">
             <div class="calc-line"><span>Post weight = blank &times; t &times; L &times; &rho;</span><strong>${format(c.post.blankWidth_mm, 2)} &times; L &times; ${format(c.post.kgPerMetre, 3)} kg/m &rarr; ${format(c.post.weight_kg, 3)} kg</strong></div>
@@ -208,7 +242,8 @@
           </div>
         </section>
 
-        ${connectionsSection(connections)}
+        ${baseTypeSection(design, connections, 5)}
+        ${connectionsSection(connections, inputs.supportCondition === "cantilever" && connections ? 6 : 5)}
 
         <section class="report-conclusion">
           <span>Final usable ULS capacity</span>

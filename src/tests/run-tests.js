@@ -411,8 +411,17 @@ const transferEnginePage = fs.readFileSync(
   path.join(root, "js/engines/workflow/design-transfer-engine.js"),
   "utf8"
 );
-// Detailing, base plates, bolts and connection details are switched off for
-// this release. Re-enable these assertions when they are added back.
+// Detailing, base plate design, bolts and connection details are switched off
+// for this release. Re-enable these assertions when they are added back.
+// Live since 27 Nov 2026 (owner): the cantilever base connection TYPE only -
+// name (U-A ... / L-A ...) and moment capacity, from the connection engine.
+assert(
+  selectorPage.includes("cantileverBaseHtml(design, connections)") &&
+  selectorPage.includes("baseTypeSummary") && !/anchor|boltSku|weight_kg/.test(
+    selectorPage.slice(selectorPage.indexOf("cantileverBaseHtml(design, connections) {"),
+      selectorPage.indexOf("kNm(value) {"))),
+  "the cantilever base connection type is shown, without anchors, bolts or weights"
+);
 assert(
   !indexHtml.includes('id="detailing-tab"'),
   "the detailing tab is switched off"

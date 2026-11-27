@@ -6,7 +6,10 @@ L-section and tie prototypes, and print calibration. It is **not** loaded by
 the calculator and **not** inlined into `Windpost-Selector-Full.html`, so the
 single-file copy carries none of it.
 
-The release ships windpost selection and tie selection only.
+The release ships windpost selection and tie selection, plus (since 27 Nov
+2026) the cantilever base connection TYPE: its name (U-A … / L-A …) and
+moment capacity, from `js/engines/connection-selection-engine.js`
+(`baseTypeSummary`). The plate design, drawings and anchors stay here.
 
 ## Why it is here and not deleted
 

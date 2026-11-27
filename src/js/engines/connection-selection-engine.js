@@ -326,6 +326,7 @@
       notes,
       type,
       supportCondition: support,
+      loadType: options.loadType,
       head,
       base,
       ties,
@@ -338,7 +339,36 @@
     };
   }
 
+  // The cantilever base connection TYPE only (owner, 27 Nov 2026): the type
+  // name (U-A ... U-G, L-A ... L-G, or special design past the last one), its
+  // moment capacity and the base moment that chose it - M = W.H/2 for a UDL,
+  // W.H for a top point load, W the post's final ULS capacity. The plate
+  // design, drawings, anchors and weights stay switched off. Null for a
+  // simply supported post.
+  function baseTypeSummary(result) {
+    if (!result || result.supportCondition !== "cantilever" || !result.base) return null;
+    const types = DB.basePlates
+      .filter((p) => p.family === result.type && Number.isFinite(p.capacity_kNm))
+      .map((p) => ({ code: p.code, capacity_kNm: p.capacity_kNm }));
+    const largest = types.reduce((a, p) => (!a || p.capacity_kNm > a.capacity_kNm ? p : a), null);
+    const plate = result.base.plate;
+    const special = !plate || !Number.isFinite(plate.capacity_kNm);
+    const isPoint = result.loadType === "tipPointLoad";
+    return {
+      name: special ? "Special design" : plate.code,
+      code: special ? null : plate.code,
+      special,
+      capacity_kNm: special ? null : plate.capacity_kNm,
+      moment_kNm: result.base.moment_kNm,
+      momentRule: isPoint ? "W·H" : "W·H/2",
+      largestCode: largest ? largest.code : null,
+      largestCapacity_kNm: largest ? largest.capacity_kNm : null,
+      types
+    };
+  }
+
   windpost.connectionSelectionEngine = Object.freeze({
+    baseTypeSummary,
     BOLT_FAMILIES,
     NOT_APPLICABLE,
     CANTILEVER_BASE_AUTO,

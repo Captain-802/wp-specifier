@@ -55,6 +55,11 @@ Pick a windpost and its ties:
 - **Output** — section, final ULS capacity, governing check, utilisation, the
   next suitable sections, the tie schedule, post weights and a printable
   calculation record.
+- **Cantilever base connection type** — for a cantilever U or L post, the
+  base connection type to use (U-A … U-G, L-A … L-G, or special design past
+  the last one) and its moment capacity, chosen as the first type whose
+  capacity covers M = W·H/2 (UDL) or W·H (top point load), W the final ULS
+  capacity. Type name and capacity only.
 
 Detailing, base-plate design, bolts and connection details are not in this
 release, and none of that code is in the file: it is parked in the working

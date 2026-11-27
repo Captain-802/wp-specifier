@@ -567,6 +567,7 @@
               <div><dt>Wall construction</dt><dd>${this.number(wall.innerLeafThickness_mm, 0)} / ${this.number(wall.cavityWidth_mm, 0)} / ${this.number(wall.outerLeafThickness_mm, 0)} mm</dd></div>
             </dl>
           </section>
+          ${this.cantileverBaseHtml(design, connections)}
           ${this.designDataNoteHtml()}
           ${alternatives}
           <div class="result-actions">
@@ -649,6 +650,37 @@
 
     supportLabel(value) {
       return value === "cantilever" ? "Cantilever" : "Simply supported";
+    },
+
+    // Cantilever posts: which base connection type to use (U-A ... U-G,
+    // L-A ... L-G) and its moment capacity - the type name only; the plate
+    // design, drawings and anchors stay switched off.
+    cantileverBaseHtml(design, connections) {
+      const engine = windpost.connectionSelectionEngine;
+      const base = engine && engine.baseTypeSummary ? engine.baseTypeSummary(connections) : null;
+      if (!base) return "";
+      const kNm = (value) => this.kNm(value);
+      const W = design.selected.finalCapacity_kN;
+      const H = design.inputs.length_mm / 1000;
+      const capacity = base.special
+        ? `beyond ${this.escape(base.largestCode || "the largest type")} (${kNm(base.largestCapacity_kNm)} kN·m)`
+        : `${kNm(base.capacity_kNm)} kN·m`;
+      return `<section class="result-block">
+            <h3>Cantilever base connection</h3>
+            <dl class="result-list">
+              <div><dt>Base connection type</dt><dd><strong>${this.escape(base.name)}</strong></dd></div>
+              <div><dt>Type capacity</dt><dd>${capacity}</dd></div>
+              <div><dt>Base moment, M = ${base.momentRule}</dt><dd>${this.number(W, 2)} × ${this.number(H, 3)}${base.momentRule === "W·H" ? "" : "/2"} = ${this.number(base.moment_kNm, 3)} kN·m</dd></div>
+            </dl>
+          </section>`;
+    },
+
+    // A moment capacity as listed (2.376, 3.432), at least 2 dp (2.70, 7.80).
+    kNm(value) {
+      const number = Number(value);
+      if (!Number.isFinite(number)) return "—";
+      const three = number.toFixed(3);
+      return three.endsWith("0") ? number.toFixed(2) : three;
     },
 
     familyLabel(type) {
