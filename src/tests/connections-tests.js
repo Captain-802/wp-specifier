@@ -110,8 +110,8 @@ const lp150 = W.lSectionDatabase.sections.find((s) => s.name === "LP 150x70x6");
 const cantPoint = C.select({ type: "L", supportCondition: "cantilever", loadType: "tipPointLoad", length_mm: 1500, section: lp150, finalCapacity_kN: 4, numberOfTies: 6 });
 assert(near(cantPoint.base.moment_kNm, 6.0) && cantPoint.base.code === "L-D", "L cantilever, 4 kN point at 1.5 m: M = 6.0 kNm -> plate L-D");
 assert(cantPoint.base.boltCount === 6 && cantPoint.base.boltSku === "KM12RES  RG M12 x 160 mm", "L-D carries 6 RGM 12 anchors");
-// Owner's right-side table (27 Nov 2026): L-D right side 333, plate 399 x 220 x 8 for LP 150.
-assert(near(cantPoint.base.weight_kg, 7.01, 1e-9), "L-D plate + stiffener for LP 150x70x6 = 7.01 kg (varies with section depth)");
+// Owner (27 Nov 2026): L-D right side 333 and 200 wide (L-A..L-D 200, L-E..L-G 220): plate 399 x 200 x 8 for LP 150.
+assert(near(cantPoint.base.weight_kg, 6.49, 1e-9), "L-D plate + stiffener for LP 150x70x6 = 6.49 kg (varies with section depth)");
 assert(!cantPoint.head.applicable && cantPoint.head.weight_kg === 0, "cantilever posts have no head connection");
 const cantUdl = C.select({ type: "L", supportCondition: "cantilever", loadType: "udl", length_mm: 1500, section: lp150, finalCapacity_kN: 4, numberOfTies: 6 });
 assert(near(cantUdl.base.moment_kNm, 3.0) && cantUdl.base.code === "L-B", "same load as UDL: M = 3.0 kNm -> plate L-B");

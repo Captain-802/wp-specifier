@@ -40,10 +40,13 @@ function assert(condition, message) {
 // Types whose standard geometry does not satisfy every check at the top of
 // their band (documented deviations, kept in the library as the owner's data).
 // With the owner's right-side table (27 Nov 2026: first row 78 from the
-// concrete edge, U-G 240 wide with two stiffeners) L-B and U-G pass; only
-// L-C's 95 mm stiffener is short of the T-section requirement (100 mm).
+// concrete edge, U-G 240 wide with two stiffeners) L-B and U-G pass; L-C's
+// 95 mm stiffener is short of the T-section requirement (100 mm), and with
+// L-D at the owner's 200 width (27 Nov 2026, was 220) its 112 mm stiffener is
+// short of the 115 mm needed.
 const KNOWN_DEVIATIONS = {
-  "L-C": "stiffener (95 mm short of the T-section requirement)"
+  "L-C": "stiffener (95 mm short of the T-section requirement)",
+  "L-D": "stiffener (112 mm short of the 115 mm needed at 200 wide)"
 };
 
 let adopted = 0;

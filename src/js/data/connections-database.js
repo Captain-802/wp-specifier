@@ -1050,7 +1050,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [75],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -1069,7 +1070,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [112],
       "endEdge_mm": 75,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -1088,7 +1090,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [60, 60],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -1107,7 +1110,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [75, 75],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -1126,7 +1130,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [100, 100],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -1145,7 +1150,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [132, 132],
       "endEdge_mm": 65,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 60
     },
     {
       "family": "U",
@@ -1200,7 +1206,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [100],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 52
     },
     {
       "family": "L",
@@ -1219,7 +1226,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [110],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 52
     },
     {
       "family": "L",
@@ -1238,7 +1246,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [65, 65],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 52
     },
     {
       "family": "L",
@@ -1248,7 +1257,7 @@
       "anchor": "KM12RES  RG M12 x 160 mm",
       "plateLen_mm": 333,
       "plateThk_mm": 8,
-      "plateWid_mm": 220,
+      "plateWid_mm": 200,
       "stiffH1_mm": 112,
       "stiffL1_mm": 50,
       "stiffH2_mm": 112,
@@ -1257,7 +1266,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [100, 100],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 52
     },
     {
       "family": "L",

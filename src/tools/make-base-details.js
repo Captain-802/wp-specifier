@@ -14,7 +14,7 @@ const W = global.Windpost, D = W.baseConnectionDetail;
 const out = process.argv[2] || path.join(root, "..", "_details");
 fs.mkdirSync(out, { recursive: true });
 const plates = W.connectionsDatabase.basePlates;
-const sec = (name) => W.uSectionDatabase.sections.find((s) => s.name === name);
+const sec = (name) => W.uSectionDatabase.sections.concat(W.lSectionDatabase.sections).find((s) => s.name === name);
 let pairs = process.argv.slice(3).map((a) => a.split("="));
 if (!pairs.length) pairs = [["U-F", "UP 95x60x6"], ["U-G", "UP 115x60x6"]];
 let bad = 0;

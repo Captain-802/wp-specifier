@@ -508,7 +508,7 @@
     },
 
     // The connection view under the result: elevation and plan of the base
-    // connection of a cantilever U post, as the DXF draws it.
+    // connection of a cantilever U or L post, as the DXF draws it.
     renderConnectionView(design, connections) {
       const view = document.getElementById("connection-view");
       const figure = document.getElementById("connection-view-figure");
@@ -700,13 +700,11 @@
 
     // The detail drawing of the base connection (owner, 27 Nov 2026): the
     // elevation and plan of the type for this post as a DXF on the office CAD
-    // layers. U connections only until the L detail is settled.
+    // layers, for the U and L connections.
     baseDetailButtonHtml(design, base) {
       const section = design.selected.section;
       if (base.special) return `<p class="base-detail-note">Special design: no standard detail drawing.</p>`;
-      if (section.type !== "U" || !windpost.baseConnectionDetail) {
-        return `<p class="base-detail-note">The detail drawing of the L connections follows once the L detail is settled.</p>`;
-      }
+      if ((section.type !== "U" && section.type !== "L") || !windpost.baseConnectionDetail) return "";
       return `<div class="base-detail-actions"><button class="secondary-button small" type="button" id="download-base-dxf">Download base connection DXF</button>
             <small>Elevation and plan of ${this.escape(base.name)} for ${this.escape(section.name)}, on the office CAD layers.</small></div>`;
     },

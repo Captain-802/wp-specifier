@@ -3696,7 +3696,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [75],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -3715,7 +3716,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [112],
       "endEdge_mm": 75,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -3734,7 +3736,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [60, 60],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -3753,7 +3756,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [75, 75],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -3772,7 +3776,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [100, 100],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 51
     },
     {
       "family": "U",
@@ -3791,7 +3796,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [132, 132],
       "endEdge_mm": 65,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 60
     },
     {
       "family": "U",
@@ -3846,7 +3852,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [100],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 52
     },
     {
       "family": "L",
@@ -3865,7 +3872,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [110],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 52
     },
     {
       "family": "L",
@@ -3884,7 +3892,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [65, 65],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 52
     },
     {
       "family": "L",
@@ -3894,7 +3903,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "anchor": "KM12RES  RG M12 x 160 mm",
       "plateLen_mm": 333,
       "plateThk_mm": 8,
-      "plateWid_mm": 220,
+      "plateWid_mm": 200,
       "stiffH1_mm": 112,
       "stiffL1_mm": 50,
       "stiffH2_mm": 112,
@@ -3903,7 +3912,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       "firstRow_mm": 78,
       "rowPitches_mm": [100, 100],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 52
     },
     {
       "family": "L",
@@ -7977,8 +7987,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
   "use strict";
 
   // Cantilever base connection details (owner, 27 Nov 2026): the elevation and
-  // plan of each standard connection type, drawn exactly as the owner's U-F and
-  // U-G details, as a DXF on the office layer standard (the beam detailing
+  // plan of each standard connection type, drawn exactly as the owner's U-F,
+  // U-G and L-A details, as a DXF on the office layer standard (the beam detailing
   // program's layers, colours, line weights, text styles), every dimension a
   // true CAD dimension, no figure touching a line or another figure.
   //
@@ -7987,8 +7997,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
   //   toSvg(model)                     -> SVG preview of the same model
   //   overlaps(model)                  -> [] when every figure is clear
   //
-  // plate = a basePlates row of the connection library (U-A ... U-G), section
-  // = the windpost section. Full size, millimetres. X along the plate from the
+  // plate = a basePlates row of the connection library (U-A ... U-G, L-A ...
+  // L-G), section = the windpost section. Full size, millimetres. X along the plate from the
   // inner-leaf / concrete edge (X = 0, the INSIDE LEAF line) toward the bolts;
   // elevation Z up from the top of the plate; plan Y across the plate.
   // Pure: no DOM.
@@ -8017,15 +8027,16 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
   // drawings. The office tick style SALEEM is in the file as well.
   const DIM = { name: "BASEPLATE", txt: 1.5, asz: 0.6, exe: 0.5, exo: 0.3, gap: 0.4, clrd: 253, clre: 253, clrt: 7 };
   const OFFICE_DIM = { name: "SALEEM", txt: 1.5, asz: 0.4, exe: 1.0, exo: 2.0, gap: 1.0 };
-  const TXT = { dim: DIM.txt * U, title: 40, size: 5, mark: 9, datum: 8 };
+  const TXT = { dim: DIM.txt * U, title: 40, size: 5, sizeElev: 8, mark: 9, datum: 8 };
 
-  // Standard detail constants (the owner's U-F / U-G details).
+  // Standard detail constants (the owner's U-F / U-G / L-A details).
   const STD = {
     rear: 6,            // plate behind the post
     flat: 50,           // flat top of the stiffener beyond the post's front face
-    boltToStiffener: 45, // bolt centre to the face of a single centre stiffener
+    boltToStiffener: 45, // bolt centre to the face of a single centre stiffener (U)
+    boltToStiffenerL: 44, // the same on the L details
     postAbove: 45,      // post drawn this far above the stiffener (rounded up to 5)
-    concreteDepth: 150, concreteBeyond: 15,
+    concreteDepth: 150, concreteBeyond: 15, concreteBeyondL: 180,
     hole: 14,
     anchor: { d: 12, washerD: 24, washerT: 2.5, nutW: 20, nutH: 10, protrude: 10, length: 160 }
   };
@@ -8057,6 +8068,15 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     return Number((W && W.uInnerClearance_mm) ?? (P && P.uInnerClearance_mm) ?? 6);
   }
 
+  // how far the L post's long leg runs into the inner leaf (design data)
+  function lEmbedment() {
+    const data = windpost.designData && windpost.designData.designValues ? windpost.designData.designValues() : null;
+    if (data && Number.isFinite(Number(data.lInnerLeafEmbedment_mm))) return Number(data.lInnerLeafEmbedment_mm);
+    const W = windpost.outerTieSelectionEngine && windpost.outerTieSelectionEngine.WALL_DEFAULTS;
+    const P = windpost.parameters && windpost.parameters.tie;
+    return Number((W && W.lInnerLeafEmbedment_mm) ?? (P && P.lInnerLeafEmbedment_mm) ?? 90);
+  }
+
   // ---- the model ---------------------------------------------------------------
   function newModel(meta) {
     const ents = [], dims = [];
@@ -8074,6 +8094,54 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     };
   }
 
+  // ---- parts every detail shares ---------------------------------------------
+  // the post is drawn to about 175 above the plate (the owner's elevations),
+  // higher where the stiffener needs it
+  const postHeight = (h) => Math.max(175, Math.ceil((h + STD.postAbove) / 5) * 5);
+  function boltRows(p) {
+    const rows = [p.firstRow_mm];
+    (p.rowPitches_mm || []).forEach((s) => rows.push(rows[rows.length - 1] + s));
+    return rows;
+  }
+  // anchors in elevation: stud through the plate with a rounded end, washer,
+  // hex nut (three faces), stud end above the nut
+  function drawAnchors(m, ex, ez, rows) {
+    const A = STD.anchor;
+    const zTopStud = A.washerT + A.nutH + A.protrude, zEnd = zTopStud - A.length;
+    rows.forEach((x) => {
+      const d2 = A.d / 2, sag = 2.5, bulge = (2 * sag) / A.d;
+      m.poly(ROLE.anchor, [
+        { x: ex(x - d2), y: ez(zTopStud - 1) }, { x: ex(x - d2), y: ez(zEnd), b: bulge },
+        { x: ex(x + d2), y: ez(zEnd) }, { x: ex(x + d2), y: ez(zTopStud - 1) },
+        { x: ex(x + d2 - 1), y: ez(zTopStud) }, { x: ex(x - d2 + 1), y: ez(zTopStud) }
+      ], true);
+      m.line(ROLE.anchor, ex(x - d2 + 1.2), ez(A.washerT + A.nutH), ex(x - d2 + 1.2), ez(zTopStud - 1));
+      m.line(ROLE.anchor, ex(x + d2 - 1.2), ez(A.washerT + A.nutH), ex(x + d2 - 1.2), ez(zTopStud - 1));
+      m.poly(ROLE.anchor, [{ x: ex(x - A.washerD / 2), y: ez(0) }, { x: ex(x + A.washerD / 2), y: ez(0) },
+        { x: ex(x + A.washerD / 2), y: ez(A.washerT) }, { x: ex(x - A.washerD / 2), y: ez(A.washerT) }], true);
+      m.poly(ROLE.anchor, [{ x: ex(x - A.nutW / 2), y: ez(A.washerT) }, { x: ex(x + A.nutW / 2), y: ez(A.washerT) },
+        { x: ex(x + A.nutW / 2), y: ez(A.washerT + A.nutH) }, { x: ex(x - A.nutW / 2), y: ez(A.washerT + A.nutH) }], true);
+      m.line(ROLE.anchor, ex(x - A.nutW / 4), ez(A.washerT), ex(x - A.nutW / 4), ez(A.washerT + A.nutH));
+      m.line(ROLE.anchor, ex(x + A.nutW / 4), ez(A.washerT), ex(x + A.nutW / 4), ez(A.washerT + A.nutH));
+    });
+  }
+  // concrete below the plate, right of the INSIDE LEAF line
+  function drawConcrete(m, ex, ez, tp, R, beyond) {
+    const zc = -tp - STD.concreteDepth, xc1 = R + (beyond ?? STD.concreteBeyond);
+    m.line(ROLE.concrete, ex(0), ez(-tp), ex(0), ez(zc));
+    m.line(ROLE.concrete, ex(0), ez(zc), ex(xc1), ez(zc));
+    m.line(ROLE.concrete, ex(R), ez(-tp), ex(xc1), ez(-tp));
+    m.meta.concreteBox = { x1: ex(0), x2: ex(xc1), y1: ez(zc), y2: ez(-tp) };
+    return { zc, xc1 };
+  }
+  // the type's name, underlined; right edge at xRight. Returns its width.
+  function drawTitle(m, xRight, y, code) {
+    const w = textW(code, TXT.title), x = xRight - w;
+    m.text(ROLE.title, "Writing", TXT.title, x, y, code);
+    m.line(ROLE.title, x, y - 10, x + w + 6, y - 10);
+    return w;
+  }
+
   // ---- U connection detail -----------------------------------------------------
   function uDetail(p, section, options) {
     options = options || {};
@@ -8086,14 +8154,12 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     const flat = STD.flat;
     const L0 = c + a + STD.rear;                    // plate left of the INSIDE LEAF line
     const xRear = -(c + a), xFront = -c, xPlate0 = -L0;
-    const rows = [p.firstRow_mm];
-    (p.rowPitches_mm || []).forEach((s) => rows.push(rows[rows.length - 1] + s));
+    const rows = boltRows(p);
     const Yb = Number.isFinite(p.boltEdge_mm) ? B / 2 - p.boltEdge_mm : ts / 2 + STD.boltToStiffener;
-    const postTop = Math.ceil((h + STD.postAbove) / 5) * 5;
+    const postTop = postHeight(h);
     const name = section.name || `${a} x ${b} x ${t}`;
     const sizeLabel = `${a} x ${b} x ${t}`;
     const m = newModel({ code: p.code, section: name, plate: p, a, b, t, B, R, L0, rows, Yb, two });
-    const A = STD.anchor;
 
     // =========================== ELEVATION (Z up) ===========================
     const E = { ox: 0, oy: 0 };
@@ -8115,29 +8181,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     const sx0 = two ? xRear : xFront;
     if (two) m.line(ROLE.steel, ex(xRear), ez(h), ex(xFront), ez(h));
     m.poly(ROLE.steel, [{ x: ex(xFront), y: ez(h) }, { x: ex(xFront + flat), y: ez(h) }, { x: ex(R), y: ez(0) }], false);
-    // anchors: stud through the plate with a rounded end, washer, nut, stud end
-    const zTopStud = A.washerT + A.nutH + A.protrude, zEnd = zTopStud - A.length;
-    rows.forEach((x) => {
-      const d2 = A.d / 2, sag = 2.5, bulge = (2 * sag) / A.d;
-      m.poly(ROLE.anchor, [
-        { x: ex(x - d2), y: ez(zTopStud - 1) }, { x: ex(x - d2), y: ez(zEnd), b: bulge },
-        { x: ex(x + d2), y: ez(zEnd) }, { x: ex(x + d2), y: ez(zTopStud - 1) },
-        { x: ex(x + d2 - 1), y: ez(zTopStud) }, { x: ex(x - d2 + 1), y: ez(zTopStud) }
-      ], true);
-      m.line(ROLE.anchor, ex(x - d2 + 1.2), ez(A.washerT + A.nutH), ex(x - d2 + 1.2), ez(zTopStud - 1));
-      m.line(ROLE.anchor, ex(x + d2 - 1.2), ez(A.washerT + A.nutH), ex(x + d2 - 1.2), ez(zTopStud - 1));
-      m.poly(ROLE.anchor, [{ x: ex(x - A.washerD / 2), y: ez(0) }, { x: ex(x + A.washerD / 2), y: ez(0) },
-        { x: ex(x + A.washerD / 2), y: ez(A.washerT) }, { x: ex(x - A.washerD / 2), y: ez(A.washerT) }], true);
-      m.poly(ROLE.anchor, [{ x: ex(x - A.nutW / 2), y: ez(A.washerT) }, { x: ex(x + A.nutW / 2), y: ez(A.washerT) },
-        { x: ex(x + A.nutW / 2), y: ez(A.washerT + A.nutH) }, { x: ex(x - A.nutW / 2), y: ez(A.washerT + A.nutH) }], true);
-      m.line(ROLE.anchor, ex(x - A.nutW / 4), ez(A.washerT), ex(x - A.nutW / 4), ez(A.washerT + A.nutH));
-      m.line(ROLE.anchor, ex(x + A.nutW / 4), ez(A.washerT), ex(x + A.nutW / 4), ez(A.washerT + A.nutH));
-    });
-    // concrete below the plate, right of the INSIDE LEAF line
-    const zc = -tp - STD.concreteDepth, xc1 = R + STD.concreteBeyond;
-    m.line(ROLE.concrete, ex(0), ez(-tp), ex(0), ez(zc));
-    m.line(ROLE.concrete, ex(0), ez(zc), ex(xc1), ez(zc));
-    m.line(ROLE.concrete, ex(R), ez(-tp), ex(xc1), ez(-tp));
+    drawAnchors(m, ex, ez, rows);
+    const { zc } = drawConcrete(m, ex, ez, tp, R);
     // elevation dimensions
     m.dim(false, { x: ex(xRear), y: ez(postTop) }, { x: ex(xFront), y: ez(postTop) }, ez(postTop - 12));
     m.dim(false, { x: ex(xRear), y: ez(postTop * 0.42) }, { x: ex(xRear + t), y: ez(postTop * 0.42) }, ez(postTop * 0.42), { side: "hi" });
@@ -8153,11 +8198,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     m.dim(false, { x: ex(xPlate0), y: ez(-tp) }, { x: ex(0), y: ez(-tp) }, ez(zr2));
     m.dim(false, { x: ex(0), y: ez(-tp) }, { x: ex(R), y: ez(-tp) }, ez(zr2));
     m.dim(false, { x: ex(xPlate0), y: ez(-tp) }, { x: ex(R), y: ez(-tp) }, ez(zr3));
-    // title
-    const titleW = textW(p.code, TXT.title);
-    const tx = ex(xPlate0) - 40 - titleW;
-    m.text(ROLE.title, "Writing", TXT.title, tx, ez(postTop - 50), p.code);
-    m.line(ROLE.title, tx, ez(postTop - 60), tx + titleW + 6, ez(postTop - 60));
+    const titleW = drawTitle(m, ex(xPlate0) - 40, ez(postTop - 50), p.code);
     const elevBottom = zc;
 
     // ============================== PLAN (Y up) ==============================
@@ -8247,13 +8288,120 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     });
     m.dim(false, { x: px(xPlate0), y: py(-B / 2) }, { x: px(R), y: py(-B / 2) }, py(yDims0 - rowGap * running.length));
     m.dim(true, { x: px(R), y: py(-B / 2) }, { x: px(R), y: py(B / 2) }, px(R + 50));
-    // title
-    const ptx = px(xPlate0) - 90 - titleW;
-    m.text(ROLE.title, "Writing", TXT.title, ptx, py(B / 2 - 40), p.code);
-    m.line(ROLE.title, ptx, py(B / 2 - 50), ptx + titleW + 6, py(B / 2 - 50));
+    drawTitle(m, px(xPlate0) - 90, py(B / 2 - 40), p.code);
 
-    // concrete marks in the clear parts of the elevation's concrete
-    m.meta.concreteBox = { x1: ex(0), x2: ex(xc1), y1: ez(zc), y2: ez(-tp) };
+    return m;
+  }
+
+  // ---- L connection detail -------------------------------------------------------
+  // As the owner's L-A plan and elevation: the long leg lies along the plate on
+  // the stiffener's top face and ends the L embedment inside the inner leaf,
+  // the short leg is at the cavity end; one centre stiffener from 50 short of
+  // the leg's end to the plate end.
+  function lDetail(p, section) {
+    const a = Number(section.a_mm), b = Number(section.b_mm), t = Number(section.t_mm);
+    const ri = Number.isFinite(Number(section.innerRadius_mm)) ? Number(section.innerRadius_mm) : 1.5 * t;
+    const ro = ri + t;
+    const emb = lEmbedment();
+    const tp = p.plateThk_mm, B = p.plateWid_mm, R = p.plateLen_mm, h = p.stiffH1_mm, ts = p.stiffThk_mm;
+    const flat = Number(p.stiffL1_mm) || STD.flat;
+    const xEnd = emb, xRear = emb - a, xPlate0 = xRear - STD.rear, xSt = xEnd - flat;
+    const L0 = -xPlate0;
+    const rows = boltRows(p);
+    const Yb = Number.isFinite(p.boltEdge_mm) ? B / 2 - p.boltEdge_mm : ts / 2 + STD.boltToStiffenerL;
+    // room above the stiffener for its 50, the size and the post's a
+    const postTop = Math.max(175, Math.ceil((h + 100) / 5) * 5);
+    const name = section.name || `${a} x ${b} x ${t}`;
+    const sizeLabel = `${a} x ${b} x ${t}`;
+    const m = newModel({ code: p.code, section: name, plate: p, a, b, t, B, R, L0, rows, Yb, two: false, family: "L", embedment: emb });
+
+    // =========================== ELEVATION (Z up) ===========================
+    const ex = (x) => x, ez = (z) => z;
+    m.poly(ROLE.steel, [{ x: ex(xPlate0), y: ez(0) }, { x: ex(R), y: ez(0) }, { x: ex(R), y: ez(-tp) }, { x: ex(xPlate0), y: ez(-tp) }], true);
+    // post: the short leg edge-on (two lines) and the long leg's end
+    [xRear, xRear + t, xEnd].forEach((x) => m.line(ROLE.steel, ex(x), ez(0), ex(x), ez(postTop)));
+    m.text(ROLE.size, "Writing", TXT.sizeElev, ex((xRear + xEnd) / 2), ez(h + 42), sizeLabel, { ha: 1, va: 2 });
+    // stiffener: square end 50 short of the leg's end, flat to the leg's end,
+    // then tapering to the plate end
+    m.poly(ROLE.steel, [{ x: ex(xSt), y: ez(0) }, { x: ex(xSt), y: ez(h) }, { x: ex(xEnd), y: ez(h) }, { x: ex(R), y: ez(0) }], false);
+    drawAnchors(m, ex, ez, rows);
+    const { zc } = drawConcrete(m, ex, ez, tp, R, STD.concreteBeyondL);
+    // elevation dimensions
+    m.dim(false, { x: ex(xRear), y: ez(postTop) }, { x: ex(xEnd), y: ez(postTop) }, ez(postTop - 12));
+    m.dim(false, { x: ex(xRear), y: ez(h + 8) }, { x: ex(xRear + t), y: ez(h + 8) }, ez(h + 8), { side: "hi" });
+    m.dim(false, { x: ex(xSt), y: ez(h) }, { x: ex(xEnd), y: ez(h) }, ez(h + 12));
+    m.dim(true, { x: ex(xSt), y: ez(0) }, { x: ex(xSt), y: ez(h) }, ex(xSt - 18));
+    m.dim(false, { x: ex(xPlate0), y: ez(11) }, { x: ex(xRear), y: ez(0) }, ez(11), { side: "lo" });
+    m.dim(true, { x: ex(xPlate0), y: ez(-tp) }, { x: ex(xPlate0), y: ez(0) }, ex(xPlate0 - 6), { side: "lo", textSide: "left" });
+    m.dim(true, { x: ex(R), y: ez(-tp) }, { x: ex(R), y: ez(0) }, ex(R + Math.max(19, 10 + textW(fig(tp), TXT.dim))), { side: "lo", textSide: "left" });
+    const chain = [xPlate0, 0].concat(rows, [R]);
+    for (let i = 0; i + 1 < chain.length; i += 1) {
+      m.dim(false, { x: ex(chain[i]), y: ez(-tp) }, { x: ex(chain[i + 1]), y: ez(-tp) }, ez(-tp - 20));
+    }
+    drawTitle(m, ex(xPlate0) - 40, ez(postTop - 50), p.code);
+
+    // ============================== PLAN (Y up) ==============================
+    const datumTop = B / 2 + 100;
+    const P = { ox: 0, oy: ez(zc) - 140 - datumTop };
+    const px = (x) => P.ox + x, py = (y) => P.oy + y;
+    m.meta.planOrigin = { x: P.ox, y: P.oy };
+    m.poly(ROLE.steel, [{ x: px(xPlate0), y: py(B / 2) }, { x: px(R), y: py(B / 2) }, { x: px(R), y: py(-B / 2) }, { x: px(xPlate0), y: py(-B / 2) }], true);
+    // the L: long leg on the stiffener (inner face Y = ts/2), short leg down
+    const T = Math.tan(Math.PI / 8);
+    const yI = ts / 2, yO = ts / 2 + t, yTip = yO - b;
+    m.poly(ROLE.steel, [
+      { x: px(xRear), y: py(yTip) }, { x: px(xRear), y: py(yO - ro), b: -T },
+      { x: px(xRear + ro), y: py(yO) }, { x: px(xEnd), y: py(yO) },
+      { x: px(xEnd), y: py(yI) }, { x: px(xRear + t + ri), y: py(yI), b: T },
+      { x: px(xRear + t), y: py(yI - ri) }, { x: px(xRear + t), y: py(yTip) }
+    ], true);
+    m.text(ROLE.size, "Writing", TXT.size, px(xRear + t + 8), py((yI - ri + yTip) / 2), sizeLabel, { rot: 270, ha: 1, va: 2 });
+    // stiffener (its top face is the leg's inner face up to the leg's end)
+    m.line(ROLE.steel, px(xEnd), py(yI), px(R), py(yI));
+    m.line(ROLE.steel, px(xSt), py(-ts / 2), px(R), py(-ts / 2));
+    m.line(ROLE.steel, px(xSt), py(-ts / 2), px(xSt), py(yI));
+    rows.forEach((x) => { m.circle(ROLE.anchor, px(x), py(Yb), STD.hole / 2); m.circle(ROLE.anchor, px(x), py(-Yb), STD.hole / 2); });
+    // INSIDE LEAF line, stopping at the plate's edge as the owner's L-A
+    m.line(ROLE.datum, px(0), py(datumTop), px(0), py(-B / 2 - 3), { lt: "DASHED" });
+    m.text(ROLE.label, "Writing", TXT.datum, px(-3 - TXT.datum / 2), py(datumTop - 2), "INSIDE LEAF", { rot: 270, ha: 0, va: 2 });
+    // plan dimensions: left side
+    m.dim(true, { x: px(xPlate0), y: py(-B / 2) }, { x: px(xPlate0), y: py(B / 2) }, px(xPlate0 - 58));
+    m.dim(true, { x: px(xPlate0), y: py(B / 2) }, { x: px(xRear), y: py(yO) }, px(xPlate0 - 29));
+    m.dim(true, { x: px(xRear), y: py(yO) }, { x: px(xRear), y: py(yTip) }, px(xPlate0 - 29));
+    m.dim(true, { x: px(xRear), y: py(yTip) }, { x: px(xPlate0), y: py(-B / 2) }, px(xPlate0 - 29));
+    // the leg thickness and the plate behind the post, under the short leg
+    m.dim(false, { x: px(xRear), y: py(yTip) }, { x: px(xRear + t), y: py(yTip) }, py(yTip - 4), { side: "hi" });
+    m.dim(false, { x: px(xPlate0), y: py(yTip - 16) }, { x: px(xRear), y: py(yTip) }, py(yTip - 16), { side: "hi" });
+    // stiffener: the 50 above the leg, its thickness between the bolt columns
+    m.dim(false, { x: px(xSt), y: py(yI) }, { x: px(xEnd), y: py(yO) }, py(yO + 12));
+    const xs = rows.length > 1 ? (rows[0] + rows[1]) / 2 - 12 : R - 10;
+    m.dim(true, { x: px(xs), y: py(-ts / 2) }, { x: px(xs), y: py(ts / 2) }, px(xs), { side: "lo", textSide: "left" });
+    // bolt columns: edge and stiffener distances
+    const x1b = rows[0], xNb = rows[rows.length - 1], xc0 = x1b - 17, xcN = xNb - 18;
+    m.dim(true, { x: px(xc0), y: py(B / 2) }, { x: px(x1b), y: py(Yb) }, px(xc0));
+    m.dim(true, { x: px(xc0), y: py(-ts / 2) }, { x: px(x1b), y: py(-Yb) }, px(xc0));
+    m.dim(true, { x: px(x1b), y: py(-Yb) }, { x: px(xc0), y: py(-B / 2) }, px(xc0));
+    m.dim(true, { x: px(xNb), y: py(Yb) }, { x: px(xcN), y: py(yI) }, px(xcN));
+    m.dim(true, { x: px(xcN), y: py(-ts / 2) }, { x: px(xNb), y: py(-Yb) }, px(xcN));
+    // right side: edges to the stiffener faces, overall
+    m.dim(true, { x: px(R), y: py(yI) }, { x: px(R), y: py(B / 2) }, px(R + 31));
+    m.dim(true, { x: px(R), y: py(-B / 2) }, { x: px(R), y: py(-ts / 2) }, px(R + 31));
+    m.dim(true, { x: px(R), y: py(-B / 2) }, { x: px(R), y: py(B / 2) }, px(R + 58));
+    // bolt pitches and end distance
+    const yChain = -Yb - 19;
+    for (let i = 0; i + 1 < rows.length; i += 1) {
+      m.dim(false, { x: px(rows[i]), y: py(-Yb) }, { x: px(rows[i + 1]), y: py(-Yb) }, py(yChain));
+    }
+    m.dim(false, { x: px(xNb), y: py(-Yb) }, { x: px(R), y: py(yChain) }, py(yChain));
+    // below the plate: the part behind the leaf line, then running from it
+    const yDims0 = -B / 2 - 17, rowGap = 15;
+    m.dim(false, { x: px(xPlate0), y: py(-B / 2) }, { x: px(0), y: py(-B / 2) }, py(yDims0));
+    const running = rows.concat([R]);
+    running.forEach((x, i) => {
+      m.dim(false, { x: px(0), y: py(-B / 2) }, { x: px(x), y: py(i < rows.length ? -Yb : -B / 2) }, py(yDims0 - rowGap * (i + 1)));
+    });
+    m.dim(false, { x: px(xPlate0), y: py(-B / 2) }, { x: px(R), y: py(-B / 2) }, py(yDims0 - rowGap * (running.length + 1)));
+    drawTitle(m, px(xPlate0) - 90, py(B / 2 - 40), p.code);
     return m;
   }
 
@@ -8479,8 +8627,9 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
   // ---- public: build -------------------------------------------------------------
   function detail(plate, section, options) {
     if (!plate || !section) throw new Error("A base plate type and a section are needed.");
-    if (plate.family !== "U") throw new Error(`${plate.code}: only the U connections are detailed so far.`);
-    const m = uDetail(plate, section, options);
+    if (plate.family !== "U" && plate.family !== "L") throw new Error(`${plate.code}: no detail is drawn for this connection.`);
+    if (section.type && section.type !== plate.family) throw new Error(`${plate.code} is for ${plate.family} posts, not ${section.name || section.type}.`);
+    const m = plate.family === "L" ? lDetail(plate, section, options) : uDetail(plate, section, options);
     layout(m);
     concreteMarks(m);
     return m;
@@ -8699,7 +8848,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
   }
 
   // The detail of the connection the selection chose for a cantilever post:
-  // {ok, base, plate, model} or {ok: false, reason: "none" | "special" | "L"}.
+  // {ok, base, plate, model} or {ok: false, reason: "none" | "special"}.
   // The last drawing is kept, so the page and its record share one.
   let memo = null;
   function forSelection(connections, section) {
@@ -8707,11 +8856,10 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     const base = engine && engine.baseTypeSummary ? engine.baseTypeSummary(connections) : null;
     if (!base) return { ok: false, reason: "none" };
     if (base.special) return { ok: false, reason: "special", base };
-    if (!section || section.type !== "U") return { ok: false, reason: "L", base };
     const db = windpost.connectionsDatabase;
     const plate = db && db.basePlates.find((p) => p.code === base.code);
-    if (!plate) return { ok: false, reason: "none", base };
-    const key = JSON.stringify([plate, section.name, section.a_mm, section.b_mm, section.t_mm, section.innerRadius_mm, clearance()]);
+    if (!plate || !section || (section.type !== "U" && section.type !== "L") || plate.family !== section.type) return { ok: false, reason: "none", base };
+    const key = JSON.stringify([plate, section.name, section.a_mm, section.b_mm, section.t_mm, section.innerRadius_mm, clearance(), lEmbedment()]);
     if (!memo || memo.key !== key) memo = { key, model: detail(plate, section) };
     return { ok: true, base, plate, model: memo.model };
   }
@@ -10276,7 +10424,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     },
 
     // The connection view under the result: elevation and plan of the base
-    // connection of a cantilever U post, as the DXF draws it.
+    // connection of a cantilever U or L post, as the DXF draws it.
     renderConnectionView(design, connections) {
       const view = document.getElementById("connection-view");
       const figure = document.getElementById("connection-view-figure");
@@ -10468,13 +10616,11 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
 
     // The detail drawing of the base connection (owner, 27 Nov 2026): the
     // elevation and plan of the type for this post as a DXF on the office CAD
-    // layers. U connections only until the L detail is settled.
+    // layers, for the U and L connections.
     baseDetailButtonHtml(design, base) {
       const section = design.selected.section;
       if (base.special) return `<p class="base-detail-note">Special design: no standard detail drawing.</p>`;
-      if (section.type !== "U" || !windpost.baseConnectionDetail) {
-        return `<p class="base-detail-note">The detail drawing of the L connections follows once the L detail is settled.</p>`;
-      }
+      if ((section.type !== "U" && section.type !== "L") || !windpost.baseConnectionDetail) return "";
       return `<div class="base-detail-actions"><button class="secondary-button small" type="button" id="download-base-dxf">Download base connection DXF</button>
             <small>Elevation and plan of ${this.escape(base.name)} for ${this.escape(section.name)}, on the office CAD layers.</small></div>`;
     },

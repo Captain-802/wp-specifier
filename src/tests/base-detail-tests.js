@@ -1,7 +1,7 @@
 "use strict";
 
 // Cantilever base connection details (owner, 27 Nov 2026): elevation + plan
-// of each U connection type as the owner's U-F / U-G details, on the office
+// of each connection type as the owner's U-F / U-G / L-A details, on the office
 // layers, every dimension a true DXF dimension, no figure touching a line or
 // another figure.
 
@@ -14,11 +14,11 @@ const root = path.resolve(__dirname, "..");
 const context = vm.createContext({ console, window: {} });
 context.window.window = context.window;
 ["js/data/windpost-parameters.js", "js/config.js", "js/data/u-section-database.js",
- "js/data/connections-database.js", "js/services/base-connection-detail.js"]
+ "js/data/l-section-database.js", "js/data/connections-database.js", "js/services/base-connection-detail.js"]
   .forEach((f) => vm.runInContext(fs.readFileSync(path.join(root, f), "utf8"), context, { filename: f }));
 const W = context.window.Windpost, D = W.baseConnectionDetail;
 const plate = (code) => W.connectionsDatabase.basePlates.find((p) => p.code === code);
-const sec = (name) => W.uSectionDatabase.sections.find((s) => s.name === name);
+const sec = (name) => W.uSectionDatabase.sections.concat(W.lSectionDatabase.sections).find((s) => s.name === name);
 
 let passed = 0;
 function check(name, fn) { fn(); passed += 1; console.log(`PASS ${passed}: ${name}`); }
@@ -59,13 +59,16 @@ check("U-G with UP 115x60x6 is the owner's U-G: 240 wide, bolts 40 from the edge
   assert(m.ents.some((e) => e.t === "line" && e.lt === "HIDDEN"));
 });
 
-check("every U type, small and large posts: no figure touches a line or another figure", () => {
-  const cases = [["U-A", "UP 55x60x4"], ["U-A", "UP 95x60x6"], ["U-B", "UP 95x60x6"], ["U-C", "UP 95x60x6"], ["U-C", "UP 120x80x8"],
-    ["U-D", "UP 95x60x6"], ["U-E", "UP 95x60x6"], ["U-F", "UP 95x60x6"], ["U-G", "UP 115x60x6"], ["U-G", "UP 120x80x8"]];
-  cases.forEach(([code, name]) => {
-    const o = D.overlaps(D.detail(plate(code), sec(name)));
-    assert.strictEqual(o.length, 0, `${code} ${name}: ${o.join("; ")}`);
+check("every U and L type with every post of its family: no figure touches a line or another figure", () => {
+  let n = 0;
+  W.connectionsDatabase.basePlates.filter((p) => Number.isFinite(p.capacity_kNm)).forEach((p) => {
+    (p.family === "L" ? W.lSectionDatabase : W.uSectionDatabase).sections.forEach((s) => {
+      const o = D.overlaps(D.detail(p, s));
+      assert.strictEqual(o.length, 0, `${p.code} ${s.name}: ${o.join("; ")}`);
+      n += 1;
+    });
   });
+  assert.strictEqual(n, 7 * 40 + 7 * 52, "7 U types x 40 U posts, 7 L types x 52 L posts");
 });
 
 check("the overlap check catches a figure laid on a line", () => {
@@ -92,11 +95,27 @@ check("the DXF is AC1015 on the office layers, the dimensions are true dimension
   assert.strictEqual(new Set(handles).size, handles.length, "unique handles");
 });
 
-check("L connections are not drawn yet (the owner's L detail is awaited)", () => {
-  assert.throws(() => D.detail(plate("L-B"), W.uSectionDatabase.sections[0]), /only the U connections/);
+check("L-A with LP 125x70x6 carries every dimension of the owner's L-A detail", () => {
+  const m = D.detail(plate("L-A"), sec("LP 125x70x6"));
+  const f = figures(m);
+  // elevation: 125, 6 (leg), 50, 75, 6 (rear), 8 x2 (plate), 41 78 100 55
+  // plan: 200 / 90 70 40 left, 6 6 under the leg, 50, 8 (stiffener), 52 44 52
+  //       and 44 44 bolt columns, 96 96 / 200 right, 100 55, 41 78 178 233 274
+  ["125", "75", "90", "70", "40", "178", "233", "274"].forEach((v) => assert(f.includes(v), `figure ${v}`));
+  [["41", 2], ["78", 2], ["100", 2], ["55", 2], ["50", 2], ["200", 2], ["96", 2], ["52", 2], ["44", 3], ["8", 3], ["6", 4]]
+    .forEach(([v, k]) => assert.strictEqual(count(f, v), k, `${v} x${k}`));
+  assert.strictEqual(m.meta.L0, 41, "6 behind the short leg + 35 of the leg in the cavity");
+  assert.strictEqual(m.meta.Yb, 48, "bolts 52 from the long edges (44 from the 8 stiffener)");
+  assert.strictEqual(m.meta.embedment, 90, "the leg ends 90 inside the inner leaf");
+  // plan: the stiffener's top face is the leg's inner face; it starts 50 short of the leg's end
+  const y0 = m.meta.planOrigin.y;
+  const st = m.ents.filter((e) => e.t === "line" && e.layer === "STEEL" && Math.abs(e.y1 - e.y2) < 1e-9 && Math.abs(e.x2 - 233) < 1e-9)
+    .map((e) => [Math.round(e.x1), Math.round(e.y1 - y0)]);
+  assert.strictEqual(JSON.stringify(st.sort((a, b) => a[1] - b[1])), "[[40,-4],[90,4]]");
+  assert.throws(() => D.detail(plate("L-A"), sec("UP 95x60x6")), /for L posts/, "an L type is not drawn on a U post");
 });
 
-check("the page draws the connection the selection chose: U types, not L or special design", () => {
+check("the page draws the connection the selection chose: U and L types, not special design", () => {
   const conn = (type, sectionName, code, special) => ({
     supportCondition: "cantilever", type, loadType: "udl",
     base: { moment_kNm: 1, plate: special ? null : { ...plate(code) } }
@@ -106,7 +125,8 @@ check("the page draws the connection the selection chose: U types, not L or spec
   const u = D.forSelection(conn("U", "UP 95x60x6", "U-F"), sec("UP 95x60x6"));
   assert(u.ok && u.base.code === "U-F" && u.model.dims.length > 30);
   assert.strictEqual(D.forSelection(conn("U", "UP 95x60x6", "U-F"), sec("UP 95x60x6")).model, u.model, "the page and its record share one drawing");
-  assert.strictEqual(D.forSelection(conn("L", "LP 150x70x6", "L-B"), W.lSectionDatabase ? W.lSectionDatabase.sections[0] : { type: "L", name: "LP" }).reason, "L");
+  const l = D.forSelection(conn("L", "LP 150x70x6", "L-B"), sec("LP 150x70x6"));
+  assert(l.ok && l.base.code === "L-B" && l.model.meta.family === "L");
   assert.strictEqual(D.forSelection(conn("U", "UP 95x60x6", null, true), sec("UP 95x60x6")).reason, "special");
   const svg = D.toSvg(u.model, { page: true });
   assert(svg.includes('width="100%"') && svg.includes("non-scaling-stroke") && !/ height="\d/.test(svg), "fills its container, lines stay crisp");
