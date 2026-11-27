@@ -43,7 +43,7 @@ function assert(condition, message) {
 // concrete edge, U-G 240 wide with two stiffeners) L-B and U-G pass; L-C's
 // 95 mm stiffener is short of the T-section requirement (100 mm), and with
 // L-D at the owner's 200 width (27 Nov 2026, was 220) its 112 mm stiffener is
-// short of the 115 mm needed.
+// short of the 115 mm this checker asks for; the owner confirms 112 (27 Nov 2026).
 const KNOWN_DEVIATIONS = {
   "L-C": "stiffener (95 mm short of the T-section requirement)",
   "L-D": "stiffener (112 mm short of the 115 mm needed at 200 wide)"

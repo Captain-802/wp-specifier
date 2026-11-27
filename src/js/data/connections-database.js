@@ -1131,7 +1131,7 @@
       "rowPitches_mm": [100, 100],
       "endEdge_mm": 55,
       "stiffeners": 1,
-      "boltEdge_mm": 51
+      "boltEdge_mm": 61
     },
     {
       "family": "U",
@@ -1286,7 +1286,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [130, 130],
       "endEdge_mm": 65,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 60
     },
     {
       "family": "L",
@@ -1305,7 +1306,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [90, 90, 90],
       "endEdge_mm": 65,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 60
     },
     {
       "family": "L",
@@ -1324,7 +1326,8 @@
       "firstRow_mm": 78,
       "rowPitches_mm": [110, 110, 110],
       "endEdge_mm": 55,
-      "stiffeners": 1
+      "stiffeners": 1,
+      "boltEdge_mm": 60
     },
     {
       "family": "L",

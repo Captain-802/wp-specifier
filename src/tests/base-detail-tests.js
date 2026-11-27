@@ -136,4 +136,17 @@ check("the page draws the connection the selection chose: U and L types, not spe
     index.indexOf("base-connection-detail.js") > index.indexOf("connection-selection-engine.js"), "wired into the page");
 });
 
+check("bolt positions across the width are the owner's: edge / stiffener face", () => {
+  // owner, 27 Nov 2026: U-A..U-D 51 (200 wide), U-E 61 / 45 (220), U-F 60, U-G 40,
+  // L-A..L-D 52 / 44 (200), L-E..L-G 60 / 45 (220, 10 stiffener)
+  const want = { "U-A": 51, "U-D": 51, "U-E": 61, "U-F": 60, "U-G": 40, "L-A": 52, "L-D": 52, "L-E": 60, "L-F": 60, "L-G": 60 };
+  Object.entries(want).forEach(([code, edge]) => assert.strictEqual(plate(code).boltEdge_mm, edge, code));
+  const ue = D.detail(plate("U-E"), sec("UP 95x60x6"));
+  assert.strictEqual(ue.meta.Yb, 49);
+  assert(figures(ue).includes("61") && figures(ue).includes("45"), "U-E: 61 from the edge, 45 from the stiffener");
+  const le = D.detail(plate("L-E"), sec("LP 125x70x6"));
+  assert.strictEqual(le.meta.Yb, 50);
+  assert(figures(le).includes("60") && figures(le).includes("45"), "L-E: 60 from the edge, 45 from the stiffener");
+});
+
 console.log(`\n${passed} base-detail checks passed.`);
