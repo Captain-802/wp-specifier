@@ -322,6 +322,14 @@
       </aside>
     </div>
 
+    <section id="connection-view" class="shell connection-view hidden" aria-labelledby="connection-view-title">
+      <div class="connection-view-head">
+        <div><p class="eyebrow">Cantilever base connection</p><h2 id="connection-view-title">Connection view</h2></div>
+        <button id="base-view-download" class="secondary-button small" type="button">Download DXF</button>
+      </div>
+      <div id="connection-view-figure" class="connection-view-figure"></div>
+    </section>
+
     <section id="detailed-section" class="shell detailed-section hidden">
       <div class="detail-toolbar no-print">
         <div><p class="eyebrow">Calculation record</p><h2>Detailed design calculation</h2></div>
@@ -364,6 +372,7 @@
   <script src="./js/engines/design-data-engine.js"></script>
   <script src="./js/engines/automatic-selection-engine.js"></script>
   <script src="./js/engines/connection-selection-engine.js"></script>
+  <script src="./js/services/base-connection-detail.js"></script>
   <script src="./js/services/design-report-service.js"></script>
   <!-- small workflow engines -->
   <script src="./js/engines/workflow/safe-execution-engine.js"></script>

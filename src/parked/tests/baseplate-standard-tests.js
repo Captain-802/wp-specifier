@@ -39,10 +39,11 @@ function assert(condition, message) {
 
 // Types whose standard geometry does not satisfy every check at the top of
 // their band (documented deviations, kept in the library as the owner's data).
+// With the owner's right-side table (27 Nov 2026: first row 78 from the
+// concrete edge, U-G 240 wide with two stiffeners) L-B and U-G pass; only
+// L-C's 95 mm stiffener is short of the T-section requirement (100 mm).
 const KNOWN_DEVIATIONS = {
-  "L-B": "bolt group (3.16 kNm band exceeds 2 x 6.6 x 230 / 1000 = 3.036 kNm)",
-  "L-C": "stiffener (95 mm short of the T-section requirement)",
-  "U-G": "stiffener (110 mm x 10 far below the T-section requirement at 13.56 kNm)"
+  "L-C": "stiffener (95 mm short of the T-section requirement)"
 };
 
 let adopted = 0;
@@ -55,7 +56,7 @@ plates.forEach((p) => {
     assert(out.basis !== "standard", `${p.code}: standard geometry is not adopted unverified (${KNOWN_DEVIATIONS[p.code]})`);
     assert(d.nRow * d.nCol === p.bolts, `${p.code}: fallback keeps the standard bolt count (${p.bolts})`);
     if (out.basis === "standard (stiffener raised)") {
-      assert(d.plateLen === 2 * 55 + (d.nRow - 1) * d.pitch && d.tp === p.plateThk_mm && d.B === p.plateWid_mm, `${p.code}: standard plate kept, only the stiffener raised (${out.stiffenerRaisedFrom_mm} -> ${d.hUp} mm)`);
+      assert(d.plateLen === p.plateLen_mm && d.edge === p.firstRow_mm && d.tp === p.plateThk_mm && d.B === p.plateWid_mm, `${p.code}: standard plate kept, only the stiffener raised (${out.stiffenerRaisedFrom_mm} -> ${d.hUp} mm)`);
     }
   } else {
     adopted += 1;

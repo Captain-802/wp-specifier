@@ -49,14 +49,26 @@
     return list.find(p => M <= p.capacity_kNm + 1e-9) || null;
   }
 
-  // Rebuild a standard plate type as a designer layout (edge 55, equal pitch).
+  // Rebuild a standard plate type as a designer layout. The owner's table
+  // (27 Nov 2026) gives the right side exactly: first bolt row 78 from the
+  // inner-leaf / concrete edge, the row spacings, the end distance. A row
+  // without that table falls back to the old equal 55 mm edges. `edge` is the
+  // first row's distance from the concrete edge, which is also its lever arm.
   function standardLayout(p) {
     const nRow = Math.max(2, Math.round(p.bolts / 2));
-    const pitch = nRow > 1 ? Math.round((p.plateLen_mm - 2 * STD_EDGE) / (nRow - 1)) : 0;
+    const table = Number.isFinite(p.firstRow_mm) && Array.isArray(p.rowPitches_mm) && p.rowPitches_mm.length === nRow - 1;
+    const pitch = table
+      ? p.rowPitches_mm[0]
+      : (nRow > 1 ? Math.round((p.plateLen_mm - 2 * STD_EDGE) / (nRow - 1)) : 0);
+    const edge = table ? p.firstRow_mm : STD_EDGE;
+    const endEdge = table ? p.endEdge_mm : STD_EDGE;
     return {
-      nRow, nCol: 2, edge: STD_EDGE, pitch, tp: p.plateThk_mm,
-      plateLen: 2 * STD_EDGE + (nRow - 1) * pitch,
+      nRow, nCol: 2, edge, endEdge, pitch, tp: p.plateThk_mm,
+      plateLen: table ? p.plateLen_mm : 2 * STD_EDGE + (nRow - 1) * pitch,
       B: p.plateWid_mm, hUp: Math.max(p.stiffH1_mm, p.stiffH2_mm), tw: p.stiffThk_mm,
+      stiffeners: Number(p.stiffeners) > 0 ? Number(p.stiffeners) : 1,
+      // bolts a set distance in from the long edges (U-G: 40) fix the gauge
+      gauge: Number.isFinite(p.boltEdge_mm) ? p.plateWid_mm - 2 * p.boltEdge_mm : null,
       standardCode: p.code
     };
   }
@@ -79,8 +91,9 @@
 
     const checkInput = (design) => ({
       fy, gM0, B: design.B, tp: design.tp, edge: design.edge, pitch: design.pitch,
-      nRow: design.nRow, nCol, w, m, e, npry, alpha,
-      hUp: design.hUp, tw: design.tw, FtRd_N, FvRd_N, M_Ed: M_Nmm, V_Ed
+      nRow: design.nRow, nCol, w: design.w ?? w, m, e, npry, alpha,
+      // two stiffeners (U-G) act together as one T-section web of 2 x tw
+      hUp: design.hUp, tw: design.tw * (design.stiffeners || 1), FtRd_N, FvRd_N, M_Ed: M_Nmm, V_Ed
     });
 
     // ---- stage 1: the standard plate type for this moment band -------------
@@ -89,7 +102,7 @@
     let standardComparison = null;
     if (std) {
       const layout = standardLayout(std);
-      layout.w = w; layout.m = m;
+      layout.w = layout.gauge != null ? layout.gauge : w; layout.m = m;
       const inp = checkInput(layout);
       const results = Chk.run(inp);
       standardComparison = { code: std.code, capacity_kNm: std.capacity_kNm, design: layout, results, pass: results.pass };

@@ -46,6 +46,8 @@
       this.populateSpecialSkus();
       this.updateSpecialRows();
       document.getElementById("close-details").addEventListener("click", () => this.hideDetails());
+      const viewDxf = document.getElementById("base-view-download");
+      if (viewDxf) viewDxf.addEventListener("click", () => this.downloadBaseDetail());
       document.getElementById("print-report").addEventListener("click", () => this.downloadPdf());
       // The detailing tab is switched off for this release, so it may be absent.
       if (this.detailingTab) {
@@ -502,6 +504,22 @@
       document.getElementById("result-content").classList.add("hidden");
       document.getElementById("result-placeholder").classList.remove("hidden");
       document.getElementById("detailed-section").classList.add("hidden");
+      this.renderConnectionView(null, null);
+    },
+
+    // The connection view under the result: elevation and plan of the base
+    // connection of a cantilever U post, as the DXF draws it.
+    renderConnectionView(design, connections) {
+      const view = document.getElementById("connection-view");
+      const figure = document.getElementById("connection-view-figure");
+      if (!view || !figure) return;
+      const D = windpost.baseConnectionDetail;
+      const r = design && D && D.forSelection ? D.forSelection(connections, design.selected.section) : null;
+      if (!r || !r.ok) { view.classList.add("hidden"); figure.innerHTML = ""; return; }
+      document.getElementById("connection-view-title").textContent =
+        `${r.base.name} for ${design.selected.section.name}: elevation and plan`;
+      figure.innerHTML = D.toSvg(r.model, { page: true });
+      view.classList.remove("hidden");
     },
 
     renderSuccess(design) {
@@ -577,6 +595,9 @@
         </div>`;
       document.getElementById("view-calculation").addEventListener("click", () => this.showDetails());
       document.getElementById("download-pdf").addEventListener("click", () => this.downloadPdf());
+      const baseDxf = document.getElementById("download-base-dxf");
+      if (baseDxf) baseDxf.addEventListener("click", () => this.downloadBaseDetail());
+      this.renderConnectionView(design, connections);
       document.getElementById("detailed-report").innerHTML = buildReport(design, connections);
       document.getElementById("detailed-section").classList.add("hidden");
       this.scrollResultIntoView();
@@ -584,6 +605,7 @@
 
     renderFailure(design) {
       this.setDetailingAvailable(false);
+      this.renderConnectionView(null, null);
       document.getElementById("result-placeholder").classList.add("hidden");
       const result = document.getElementById("result-content");
       result.classList.remove("hidden");
@@ -672,7 +694,46 @@
               <div><dt>Type capacity</dt><dd>${capacity}</dd></div>
               <div><dt>Base moment, M = ${base.momentRule}</dt><dd>${this.number(W, 2)} × ${this.number(H, 3)}${base.momentRule === "W·H" ? "" : "/2"} = ${this.number(base.moment_kNm, 3)} kN·m</dd></div>
             </dl>
+            ${this.baseDetailButtonHtml(design, base)}
           </section>`;
+    },
+
+    // The detail drawing of the base connection (owner, 27 Nov 2026): the
+    // elevation and plan of the type for this post as a DXF on the office CAD
+    // layers. U connections only until the L detail is settled.
+    baseDetailButtonHtml(design, base) {
+      const section = design.selected.section;
+      if (base.special) return `<p class="base-detail-note">Special design: no standard detail drawing.</p>`;
+      if (section.type !== "U" || !windpost.baseConnectionDetail) {
+        return `<p class="base-detail-note">The detail drawing of the L connections follows once the L detail is settled.</p>`;
+      }
+      return `<div class="base-detail-actions"><button class="secondary-button small" type="button" id="download-base-dxf">Download base connection DXF</button>
+            <small>Elevation and plan of ${this.escape(base.name)} for ${this.escape(section.name)}, on the office CAD layers.</small></div>`;
+    },
+
+    downloadBaseDetail() {
+      const design = this.lastDesign, connections = this.lastConnections;
+      const detail = windpost.baseConnectionDetail;
+      if (!design || !connections || !detail) return;
+      const section = design.selected.section;
+      try {
+        const r = detail.forSelection(connections, section);
+        if (!r.ok) return;
+        const plate = r.plate;
+        const text = detail.toDxf(r.model);
+        const name = `${plate.code} ${section.name} base connection`.replace(/[^A-Za-z0-9.]+/g, "-").replace(/^-+|-+$/g, "") + ".dxf";
+        this.downloadText(name, text, "application/dxf");
+      } catch (error) {
+        this.setProjectStatus(`The detail drawing could not be made: ${error.message}`, true);
+      }
+    },
+
+    downloadText(name, text, type) {
+      const url = URL.createObjectURL(new Blob([text], { type: type || "text/plain" }));
+      const link = document.createElement("a");
+      link.href = url; link.download = name;
+      document.body.appendChild(link); link.click(); link.remove();
+      global.setTimeout(() => URL.revokeObjectURL(url), 1000);
     },
 
     // A moment capacity as listed (2.376, 3.432), at least 2 dp (2.70, 7.80).

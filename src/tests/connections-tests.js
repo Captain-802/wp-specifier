@@ -110,13 +110,17 @@ const lp150 = W.lSectionDatabase.sections.find((s) => s.name === "LP 150x70x6");
 const cantPoint = C.select({ type: "L", supportCondition: "cantilever", loadType: "tipPointLoad", length_mm: 1500, section: lp150, finalCapacity_kN: 4, numberOfTies: 6 });
 assert(near(cantPoint.base.moment_kNm, 6.0) && cantPoint.base.code === "L-D", "L cantilever, 4 kN point at 1.5 m: M = 6.0 kNm -> plate L-D");
 assert(cantPoint.base.boltCount === 6 && cantPoint.base.boltSku === "KM12RES  RG M12 x 160 mm", "L-D carries 6 RGM 12 anchors");
-assert(near(cantPoint.base.weight_kg, 6.6, 1e-9), "L-D plate + stiffener for LP 150x70x6 = 6.60 kg (varies with section depth)");
+// Owner's right-side table (27 Nov 2026): L-D right side 333, plate 399 x 220 x 8 for LP 150.
+assert(near(cantPoint.base.weight_kg, 7.01, 1e-9), "L-D plate + stiffener for LP 150x70x6 = 7.01 kg (varies with section depth)");
 assert(!cantPoint.head.applicable && cantPoint.head.weight_kg === 0, "cantilever posts have no head connection");
 const cantUdl = C.select({ type: "L", supportCondition: "cantilever", loadType: "udl", length_mm: 1500, section: lp150, finalCapacity_kN: 4, numberOfTies: 6 });
 assert(near(cantUdl.base.moment_kNm, 3.0) && cantUdl.base.code === "L-B", "same load as UDL: M = 3.0 kNm -> plate L-B");
 const lp125 = W.lSectionDatabase.sections.find((s) => s.name === "LP 125x70x4");
 const bp = C.basePlateWeight(W.connectionsDatabase.basePlates.find((p) => p.code === "L-G"), lp125);
-assert(near(bp.totalKg, 11.25), "L-G plate for LP 125x70x4 weighs 11.25 kg (workbook table)");
+assert(near(bp.totalKg, 11.8), "L-G plate for LP 125x70x4 weighs 11.80 kg (right side 463)");
+// U-G: 240 wide, two stiffeners 125 high, 10 thick (owner's drawings).
+const ug = C.basePlateWeight(W.connectionsDatabase.basePlates.find((p) => p.code === "U-G"), W.uSectionDatabase.sections.find((s) => s.name === "UP 120x80x8"));
+assert(near(ug.plateKg, 13.66) && near(ug.stiffKg, 8.79) && near(ug.totalKg, 22.45) && ug.plateLength_mm === 695, "U-G on UP 120x80x8: plate 695 x 240 x 10 = 13.66 kg + two stiffeners from the post rear 8.79 kg = 22.45 kg");
 const huge = C.select({ type: "U", supportCondition: "cantilever", loadType: "tipPointLoad", length_mm: 2200, section: up90, finalCapacity_kN: 12, numberOfTies: 9 });
 assert(huge.base.code === "U-SD" && huge.base.boltSku === "Special Design", "moment beyond U-G gives special design");
 

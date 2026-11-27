@@ -142,8 +142,13 @@
       : plate.plateWid_mm * plate.plateThk_mm * ((a - 84) + plate.plateLen_mm);
     const plateKg = roundUp(volume * PLATE_DENSITY, 2);
     const l2 = plate.family === "L" ? plate.plateLen_mm - 90 : plate.stiffL2_mm;
-    const stiffArea = plate.stiffH1_mm * plate.stiffL1_mm + 0.5 * plate.stiffH2_mm * l2;
-    const stiffKg = roundUp(stiffArea * plate.stiffThk_mm * PLATE_DENSITY, 2);
+    // U-G carries two stiffeners, one each side of the post, running from the
+    // post's rear face, so their full-height part is the post depth longer
+    // (owner, 27 Nov 2026).
+    const stiffeners = Number(plate.stiffeners) > 0 ? Number(plate.stiffeners) : 1;
+    const l1 = plate.stiffL1_mm + (plate.family === "U" && stiffeners === 2 ? a : 0);
+    const stiffArea = plate.stiffH1_mm * l1 + 0.5 * plate.stiffH2_mm * l2;
+    const stiffKg = roundUp(stiffArea * plate.stiffThk_mm * PLATE_DENSITY * stiffeners, 2);
     return { plateKg, stiffKg, totalKg: round(plateKg + stiffKg, 2), volume_mm3: volume, plateLength_mm: plate.family === "U" ? plate.plateLen_mm + 12 + a : (a - 84) + plate.plateLen_mm };
   }
 

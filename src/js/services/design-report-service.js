@@ -103,7 +103,17 @@
             <div class="calc-line"><span>Base moment M = ${base.momentRule} (W = final ULS capacity)</span><strong>${format(W, 2)} &times; ${format(H, 3)}${half} = ${format(base.moment_kNm, 3)} kN·m</strong></div>
             <div class="calc-line"><span>First type whose capacity covers M</span><strong>${check}</strong></div>
           </div>
+          ${baseFigure(design, c, base)}
         </section>`;
+  }
+
+  // the connection view: elevation and plan of the type for this post
+  function baseFigure(design, c, base) {
+    const D = windpost.baseConnectionDetail;
+    const r = D && D.forSelection ? D.forSelection(c, design.selected.section) : null;
+    if (!r || !r.ok) return "";
+    return `<figure class="report-figure">${D.toSvg(r.model, { page: true })}
+            <figcaption>${escapeHtml(base.name)} for ${escapeHtml(design.selected.section.name)}: elevation and plan</figcaption></figure>`;
   }
 
   function connectionsSection(c, number) {

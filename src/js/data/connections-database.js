@@ -12,6 +12,13 @@
 // Plate volume rules (mm3): U = (plateLen + 6 + 6 + a) * thk * wid;
 // L = wid * thk * ((a - 84) + plateLen); stiffener area = h1*l1 + 0.5*h2*l2
 // with l2 = plateLen - 90 for L plates. Density 8.185e-6 kg/mm3.
+// basePlates right side (plate length right of the inner-leaf / concrete
+// edge, first bolt row 78 from that edge, row spacings, end distance),
+// plate and stiffener thickness, stiffener height: owner's table and U-G
+// drawings, 27 Nov 2026 (U-G 240 wide, bolts 40 from the long edges, two
+// stiffeners). Stiffener: U flat L1 = 50 beyond the post's front face (U-F,
+// U-G details), L1 + L2 = right side + 6; U-G's two stiffeners also run under
+// the post (the weight adds the post depth); L: L2 = right side - 90.
 (function initialiseConnectionsDatabase(global) {
   "use strict";
 
@@ -1032,14 +1039,18 @@
       "capacity_kNm": 2.376,
       "bolts": 4,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 185,
+      "plateLen_mm": 208,
       "plateThk_mm": 8,
       "plateWid_mm": 200,
       "stiffH1_mm": 80,
-      "stiffL1_mm": 20,
+      "stiffL1_mm": 50,
       "stiffH2_mm": 80,
-      "stiffL2_mm": 171,
-      "stiffThk_mm": 6
+      "stiffL2_mm": 164,
+      "stiffThk_mm": 8,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [75],
+      "endEdge_mm": 55,
+      "stiffeners": 1
     },
     {
       "family": "U",
@@ -1047,14 +1058,18 @@
       "capacity_kNm": 3.432,
       "bolts": 4,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 262,
+      "plateLen_mm": 265,
       "plateThk_mm": 8,
       "plateWid_mm": 200,
       "stiffH1_mm": 100,
-      "stiffL1_mm": 20,
+      "stiffL1_mm": 50,
       "stiffH2_mm": 100,
-      "stiffL2_mm": 248,
-      "stiffThk_mm": 6
+      "stiffL2_mm": 221,
+      "stiffThk_mm": 8,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [112],
+      "endEdge_mm": 75,
+      "stiffeners": 1
     },
     {
       "family": "U",
@@ -1062,14 +1077,18 @@
       "capacity_kNm": 4.55,
       "bolts": 6,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 230,
+      "plateLen_mm": 253,
       "plateThk_mm": 8,
       "plateWid_mm": 200,
       "stiffH1_mm": 100,
-      "stiffL1_mm": 20,
+      "stiffL1_mm": 50,
       "stiffH2_mm": 100,
-      "stiffL2_mm": 216,
-      "stiffThk_mm": 8
+      "stiffL2_mm": 209,
+      "stiffThk_mm": 8,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [60, 60],
+      "endEdge_mm": 55,
+      "stiffeners": 1
     },
     {
       "family": "U",
@@ -1077,14 +1096,18 @@
       "capacity_kNm": 5.14,
       "bolts": 6,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 260,
+      "plateLen_mm": 283,
       "plateThk_mm": 8,
       "plateWid_mm": 200,
       "stiffH1_mm": 104,
-      "stiffL1_mm": 20,
+      "stiffL1_mm": 50,
       "stiffH2_mm": 104,
-      "stiffL2_mm": 246,
-      "stiffThk_mm": 8
+      "stiffL2_mm": 239,
+      "stiffThk_mm": 8,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [75, 75],
+      "endEdge_mm": 55,
+      "stiffeners": 1
     },
     {
       "family": "U",
@@ -1092,14 +1115,18 @@
       "capacity_kNm": 6.138,
       "bolts": 6,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 310,
+      "plateLen_mm": 333,
       "plateThk_mm": 8,
       "plateWid_mm": 220,
       "stiffH1_mm": 114,
-      "stiffL1_mm": 20,
+      "stiffL1_mm": 50,
       "stiffH2_mm": 114,
-      "stiffL2_mm": 296,
-      "stiffThk_mm": 8
+      "stiffL2_mm": 289,
+      "stiffThk_mm": 8,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [100, 100],
+      "endEdge_mm": 55,
+      "stiffeners": 1
     },
     {
       "family": "U",
@@ -1107,14 +1134,18 @@
       "capacity_kNm": 7.8,
       "bolts": 6,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 394,
+      "plateLen_mm": 407,
       "plateThk_mm": 10,
       "plateWid_mm": 220,
       "stiffH1_mm": 128,
-      "stiffL1_mm": 20,
+      "stiffL1_mm": 50,
       "stiffH2_mm": 128,
-      "stiffL2_mm": 380,
-      "stiffThk_mm": 8
+      "stiffL2_mm": 363,
+      "stiffThk_mm": 10,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [132, 132],
+      "endEdge_mm": 65,
+      "stiffeners": 1
     },
     {
       "family": "U",
@@ -1122,14 +1153,20 @@
       "capacity_kNm": 13.56,
       "bolts": 8,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 520,
+      "plateLen_mm": 563,
       "plateThk_mm": 10,
-      "plateWid_mm": 220,
-      "stiffH1_mm": 110,
-      "stiffL1_mm": 20,
-      "stiffH2_mm": 110,
-      "stiffL2_mm": 506,
-      "stiffThk_mm": 10
+      "plateWid_mm": 240,
+      "stiffH1_mm": 125,
+      "stiffL1_mm": 50,
+      "stiffH2_mm": 125,
+      "stiffL2_mm": 519,
+      "stiffThk_mm": 10,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [140, 140, 140],
+      "endEdge_mm": 65,
+      "stiffeners": 2,
+      "boltEdge_mm": 40,
+      "stiffenerNote": "two stiffeners, one each side of the post: back of the web and front of the flanges"
     },
     {
       "family": "U",
@@ -1152,14 +1189,18 @@
       "capacity_kNm": 2.7,
       "bolts": 4,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 210,
+      "plateLen_mm": 233,
       "plateThk_mm": 8,
       "plateWid_mm": 200,
       "stiffH1_mm": 75,
       "stiffL1_mm": 50,
       "stiffH2_mm": 75,
-      "stiffL2_mm": 120,
-      "stiffThk_mm": 8
+      "stiffL2_mm": 143,
+      "stiffThk_mm": 8,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [100],
+      "endEdge_mm": 55,
+      "stiffeners": 1
     },
     {
       "family": "L",
@@ -1167,14 +1208,18 @@
       "capacity_kNm": 3.16,
       "bolts": 4,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 230,
+      "plateLen_mm": 243,
       "plateThk_mm": 8,
       "plateWid_mm": 200,
       "stiffH1_mm": 80,
       "stiffL1_mm": 50,
       "stiffH2_mm": 80,
-      "stiffL2_mm": 140,
-      "stiffThk_mm": 8
+      "stiffL2_mm": 153,
+      "stiffThk_mm": 8,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [110],
+      "endEdge_mm": 55,
+      "stiffeners": 1
     },
     {
       "family": "L",
@@ -1182,14 +1227,18 @@
       "capacity_kNm": 4.75,
       "bolts": 6,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 240,
+      "plateLen_mm": 263,
       "plateThk_mm": 8,
       "plateWid_mm": 200,
       "stiffH1_mm": 95,
       "stiffL1_mm": 50,
       "stiffH2_mm": 95,
-      "stiffL2_mm": 150,
-      "stiffThk_mm": 8
+      "stiffL2_mm": 173,
+      "stiffThk_mm": 8,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [65, 65],
+      "endEdge_mm": 55,
+      "stiffeners": 1
     },
     {
       "family": "L",
@@ -1197,14 +1246,18 @@
       "capacity_kNm": 6.138,
       "bolts": 6,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 310,
+      "plateLen_mm": 333,
       "plateThk_mm": 8,
       "plateWid_mm": 220,
       "stiffH1_mm": 112,
       "stiffL1_mm": 50,
       "stiffH2_mm": 112,
-      "stiffL2_mm": 220,
-      "stiffThk_mm": 8
+      "stiffL2_mm": 243,
+      "stiffThk_mm": 8,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [100, 100],
+      "endEdge_mm": 55,
+      "stiffeners": 1
     },
     {
       "family": "L",
@@ -1212,14 +1265,18 @@
       "capacity_kNm": 7.7,
       "bolts": 6,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 390,
+      "plateLen_mm": 403,
       "plateThk_mm": 10,
       "plateWid_mm": 220,
       "stiffH1_mm": 112,
       "stiffL1_mm": 50,
       "stiffH2_mm": 112,
-      "stiffL2_mm": 300,
-      "stiffThk_mm": 10
+      "stiffL2_mm": 313,
+      "stiffThk_mm": 10,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [130, 130],
+      "endEdge_mm": 65,
+      "stiffeners": 1
     },
     {
       "family": "L",
@@ -1227,14 +1284,18 @@
       "capacity_kNm": 10.56,
       "bolts": 8,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 400,
+      "plateLen_mm": 413,
       "plateThk_mm": 10,
       "plateWid_mm": 220,
       "stiffH1_mm": 135,
       "stiffL1_mm": 50,
       "stiffH2_mm": 135,
-      "stiffL2_mm": 310,
-      "stiffThk_mm": 10
+      "stiffL2_mm": 323,
+      "stiffThk_mm": 10,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [90, 90, 90],
+      "endEdge_mm": 65,
+      "stiffeners": 1
     },
     {
       "family": "L",
@@ -1242,14 +1303,18 @@
       "capacity_kNm": 11.35,
       "bolts": 8,
       "anchor": "KM12RES  RG M12 x 160 mm",
-      "plateLen_mm": 440,
+      "plateLen_mm": 463,
       "plateThk_mm": 10,
       "plateWid_mm": 220,
       "stiffH1_mm": 140,
       "stiffL1_mm": 50,
       "stiffH2_mm": 140,
-      "stiffL2_mm": 350,
-      "stiffThk_mm": 10
+      "stiffL2_mm": 373,
+      "stiffThk_mm": 10,
+      "firstRow_mm": 78,
+      "rowPitches_mm": [110, 110, 110],
+      "endEdge_mm": 55,
+      "stiffeners": 1
     },
     {
       "family": "L",

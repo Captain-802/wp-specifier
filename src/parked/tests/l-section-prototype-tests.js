@@ -112,18 +112,19 @@ check("3D cantilever baseplate uses the designed datum and dimensions", () => {
   assert.strictEqual(geometry.embedment_mm, 90);
   assert.strictEqual(geometry.weldProjection_mm, 6);
   assert.strictEqual(geometry.startY_mm, -66);
-  assert.strictEqual(geometry.endY_mm, 235);
-  assert.strictEqual(geometry.overallLength_mm, 301);
+  // L-B to the owner's right-side table (27 Nov 2026): 78 + 110 + 55 = 243
+  assert.strictEqual(geometry.endY_mm, 243);
+  assert.strictEqual(geometry.overallLength_mm, 309);
   assert.strictEqual(geometry.width_mm, 200);
   assert.strictEqual(geometry.thickness_mm, 8);
   assert.strictEqual(geometry.holeDiameter_mm, 14);
-  assert.deepStrictEqual(geometry.rowCentres_mm, [55, 180]);
+  assert.deepStrictEqual(geometry.rowCentres_mm, [78, 188]);
   assert.deepStrictEqual(geometry.columnCentres_mm, [-43, 53]);
   assert.deepStrictEqual(geometry.anchorCentres_mm, [
-    { x: -43, y: 55 },
-    { x: 53, y: 55 },
-    { x: -43, y: 180 },
-    { x: 53, y: 180 }
+    { x: -43, y: 78 },
+    { x: 53, y: 78 },
+    { x: -43, y: 188 },
+    { x: 53, y: 188 }
   ]);
 });
 
@@ -175,9 +176,9 @@ check("3D stiffener matches the calculated thickness and height", () => {
   assert.deepStrictEqual(geometry.stiffener, {
     x0_mm: 2,
     x1_mm: 10,
-    startY_mm: 55,
+    startY_mm: 78,
     flatEndY_mm: 90,
-    endY_mm: 235,
+    endY_mm: 243,
     thickness_mm: 8,
     height_mm: 80
   });
@@ -420,13 +421,14 @@ check("cantilever baseplate reproduces the main selector pipeline", () => {
   assert.strictEqual(result.baseShear_kN, 6.75);
   assert.strictEqual(result.design.nRow, 2);
   assert.strictEqual(result.design.nCol, 2);
-  assert.strictEqual(result.design.edge, 55);
-  assert.strictEqual(result.design.pitch, 125);
+  // L-B to the owner's right-side table (27 Nov 2026): 78 + 110 + 55
+  assert.strictEqual(result.design.edge, 78);
+  assert.strictEqual(result.design.pitch, 110);
   assert.strictEqual(result.design.tp, 8);
   assert.strictEqual(result.design.hUp, 80);
   assert.strictEqual(result.design.B, 200);
   assert.strictEqual(result.design.leftPortion_mm, 66);
-  assert.strictEqual(result.design.overallLength_mm, 301);
+  assert.strictEqual(result.design.overallLength_mm, 309);
   assert(result.baseplate.results.pass);
 });
 
@@ -456,7 +458,7 @@ check("2D baseplate sheet carries plan, side view and CAD print modes", () => {
   assert(!sideOnly.includes("w.post"));
   assert(!/>6<\/text>/.test(sideOnly));
   assert(!/>60<\/text>/.test(sideOnly));
-  assert(sideOnly.includes(">301</text>"));
+  assert(sideOnly.includes(">309</text>"));
 });
 
 check("long-section blank dimensions move outside narrow extension lines", () => {
