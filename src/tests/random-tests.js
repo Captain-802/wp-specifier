@@ -10,7 +10,9 @@ context.window.window = context.window;
 
 [
   "js/data/windpost-parameters.js",
+  "js/data/tie-capacities.js",
   "js/config.js",
+  "js/engines/fold-width-engine.js",
   "js/utils.js",
   "js/data/standard-section-heights.js",
   "js/data/u-section-database.js",
@@ -107,12 +109,29 @@ function independentWall(section, wall) {
   return { suitable: true, projection, gap, tieLength: chosen.length, embedment };
 }
 
-function independentCalculation(section, input) {
+// The owner's tie table (27 Nov 2026), written out independently: capacity
+// of one tie level by post and case for the selected outer tie. Ties up to
+// EDC25-225 (and the U tie, tieLength null) give an L post 2.42667 (SS) /
+// 2.427 (cantilever UDL); EDC25-250 and longer 1.713. A U post is 1.713, a
+// top point load 100 (ties do not govern).
+function independentLevelKn(type, tieLength, supportCondition, loadType) {
+  if (supportCondition === "cantilever" && loadType === "tipPointLoad") return 100;
+  if (type === "U") return 1.713;
+  const short = tieLength === null || tieLength <= 225;
+  if (!short) return 1.713;
+  return supportCondition === "cantilever" ? 2.427 : 2.42667;
+}
+
+function independentCalculation(section, input, wall) {
   const properties = W.sectionProfileEngine.getSectionProperties(section);
   const defaults = W.automaticSelectionEngine.DESIGN_DEFAULTS;
+  // No tie known (the wall does not fit): the weakest figure of the case.
+  const levelKn = wall && wall.suitable
+    ? independentLevelKn(input.type, wall.tieLength, input.supportCondition, input.loadType)
+    : independentLevelKn(input.type, 375, input.supportCondition, input.loadType);
   const calculation = W.windpostCalculationEngine.getCalculatedDesignValues({
     ...defaults,
-    tieStrength: W.config.DEFAULT_TIE_STRENGTH_KN[input.type],
+    tieStrength: levelKn,
     length: input.length_mm,
     ixx: properties.ixx_mm4,
     zxx: properties.zxx_mm3,
@@ -123,7 +142,7 @@ function independentCalculation(section, input) {
   const expectedTieCount = input.supportCondition === "cantilever"
     ? Math.max(0, Math.floor((input.length_mm - 50) / 225))
     : Math.max(0, Math.floor((input.length_mm - 225) / 225));
-  const expectedTieCapacity = expectedTieCount * W.config.DEFAULT_TIE_STRENGTH_KN[input.type];
+  const expectedTieCapacity = expectedTieCount * levelKn;
   const governing = Math.min(
     calculation.ultimateLoadDeflectionBased,
     calculation.ultimateLoadBendingMomentBased,
@@ -132,18 +151,40 @@ function independentCalculation(section, input) {
   // The published figure is the governing value rounded DOWN to 2 dp, so the
   // post is never credited with capacity it does not have.
   const expectedFinalCapacity = Math.floor(governing * 100 + 1e-9) / 100;
-  return { calculation, expectedTieCount, expectedTieCapacity, expectedFinalCapacity };
+  return { calculation, levelKn, expectedTieCount, expectedTieCapacity, expectedFinalCapacity };
 }
 
 function independentEvaluation(section, input) {
   const wall = independentWall(section, input.wall);
-  const structural = independentCalculation(section, input);
+  const structural = independentCalculation(section, input, wall);
   return {
     section,
     wall,
     ...structural,
     suitable: wall.suitable && structural.expectedFinalCapacity + 1e-9 >= input.requiredLoad_kN
   };
+}
+
+// Post weight per metre, written out independently of the engines: the
+// workbook fold lines (r = inner radius, k = 0.38) x t x density
+// (80.2984 / 0.00981 kg/m3).
+function independentKgPerMetre(section) {
+  const { a_mm: a, b_mm: b, t_mm: t, innerRadius_mm: r } = section;
+  const round2 = (v) => Math.round(v * 100) / 100;
+  const blank = section.type === "L"
+    ? round2(a + b - 2 * (r + t) + (Math.PI / 2) * (r + 0.38 * t))
+    : round2(2 * a + b - 4 * (r + t) + Math.PI * (r + 0.38 * t));
+  return blank * t * 1e-6 * (80.2984 / 0.00981);
+}
+
+// Automatic mode picks the LIGHTEST suitable section (owner, 27 Nov 2026);
+// equal weights keep the catalogue order.
+function lightestSuitable(evaluations) {
+  return evaluations
+    .map((item, index) => ({ item, index, kg: independentKgPerMetre(item.section) }))
+    .filter(({ item }) => item.suitable)
+    .sort((x, y) => (Math.abs(x.kg - y.kg) > 1e-9 ? x.kg - y.kg : x.index - y.index))
+    .map(({ item }) => item)[0] || null;
 }
 
 const statistics = {
@@ -171,7 +212,7 @@ for (let index = 0; index < AUTOMATIC_CASES; index += 1) {
   const result = W.automaticSelectionEngine.runDesign(input);
   const sections = W.sectionProfileEngine.getSections(type, supportCondition);
   const independent = sections.map((section) => independentEvaluation(section, input));
-  const expected = independent.find((item) => item.suitable) || null;
+  const expected = lightestSuitable(independent);
 
   statistics.automaticCases += 1;
   statistics.types[type] += 1;
@@ -190,7 +231,9 @@ for (let index = 0; index < AUTOMATIC_CASES; index += 1) {
 
   statistics.automaticSuitable += 1;
   const selected = result.selected;
-  check(selected.section.name === expected.section.name, "automatic selector did not choose the first suitable catalogue section", { index, input, actual: selected.section.name, expected: expected.section.name });
+  check(selected.section.name === expected.section.name, "automatic selector did not choose the lightest suitable catalogue section", { index, input, actual: selected.section.name, expected: expected.section.name });
+  check(close(selected.weightPerMetre_kg, independentKgPerMetre(expected.section)), "reported post weight per metre differs from the workbook fold line", { index, input, actual: selected.weightPerMetre_kg });
+  check(result.alternatives.every((item) => item.suitable && item.weightPerMetre_kg + 1e-9 >= selected.weightPerMetre_kg), "an alternative is lighter than the selection or unsuitable", { index, input });
   check(selected.finalCapacity_kN + 1e-9 >= input.requiredLoad_kN, "selected final capacity is below demand", { index, input, selected: selected.finalCapacity_kN });
   check(close(selected.finalCapacity_kN, expected.expectedFinalCapacity), "governing capacity differs from independent minimum", { index, input, actual: selected.finalCapacity_kN, expected: expected.expectedFinalCapacity });
   check(selected.calculation.numberOfTies === expected.expectedTieCount, "tie count differs from exact-height floor equation", { index, input, actual: selected.calculation.numberOfTies, expected: expected.expectedTieCount });
@@ -227,7 +270,7 @@ for (let index = 0; index < MANUAL_CASES; index += 1) {
   input.selectedSectionName = section.name;
   const result = W.automaticSelectionEngine.runDesign(input);
   const wall = independentWall(section, input.wall);
-  const structural = independentCalculation(section, input);
+  const structural = independentCalculation(section, input, wall);
 
   statistics.manualCases += 1;
   if (wall.suitable) statistics.manualWallSuitable += 1;

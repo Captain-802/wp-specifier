@@ -10,7 +10,9 @@ context.window.window = context.window;
 
 [
   "js/data/windpost-parameters.js",
+  "js/data/tie-capacities.js",
   "js/config.js",
+  "js/engines/fold-width-engine.js",
   "js/utils.js",
   "js/data/standard-section-heights.js",
   "js/data/u-section-database.js",
@@ -57,7 +59,17 @@ assert(
   addedUSections.every(name => uSections.some(section => section.name === name)),
   "the nine requested 70, 100 and 110 mm U sections are available"
 );
-assert(W.sectionProfileEngine.getSections("L", "cantilever").length === 31, "all 31 L sections are available");
+assert(W.sectionProfileEngine.getSections("L", "cantilever").length === 52, "all 52 L sections are available");
+const lNames = W.sectionProfileEngine.getSections("L", "simplySupported").map(section => section.name);
+assert(
+  [135, 145, 155, 165, 175, 190, 195].every(a => [4, 5, 6].every(t => lNames.includes(`LP ${a}x70x${t}`))),
+  "the 21 LP 135/145/155/165/175/190/195 x 70 x 4/5/6 sections of the V2 workbook are available"
+);
+assert(
+  lNames.indexOf("LP 130x70x6") + 1 === lNames.indexOf("LP 135x70x4") &&
+    lNames.indexOf("LP 135x70x6") + 1 === lNames.indexOf("LP 140x70x4"),
+  "the added L sections sit in depth order, so automatic selection meets them in turn"
+);
 
 const up60 = W.uSectionDatabase.sections.find((section) => section.name === "UP 60x60x4");
 const uTie = W.outerTieSelectionEngine.calculateWallAndTie(up60, {
@@ -65,7 +77,7 @@ const uTie = W.outerTieSelectionEngine.calculateWallAndTie(up60, {
   cavityWidth_mm: 100,
   outerLeafThickness_mm: 100
 });
-assert(uTie.outerTie === "EDC25-100" && Math.abs(uTie.outerEmbedment_mm - 55.23) < 1e-6, "U outer-tie equation reproduces EDC25-100 with 55.23 mm embedment (drawing geometry)");
+assert(uTie.outerTie === "EDC25-100-WP" && Math.abs(uTie.outerEmbedment_mm - 55.23) < 1e-6, "U outer-tie equation reproduces EDC25-100 with 55.23 mm embedment (drawing geometry)");
 
 const up85 = W.uSectionDatabase.sections.find((section) => section.name === "UP 85x60x4");
 // 106 - 6 clearance - 85 deep leaves exactly the 15 mm minimum gap.
@@ -75,7 +87,7 @@ const shortGapTie = W.outerTieSelectionEngine.calculateWallAndTie(up85, {
   outerLeafThickness_mm: 100
 });
 // At that gap the U tie reaches, and it is checked before the EDC sizes.
-assert(shortGapTie.outerTie === "EDC25-U tie" && Math.abs(shortGapTie.outerEmbedment_mm - 50.23) < 1e-6, "the U tie is used at the smallest gap the rules allow");
+assert(shortGapTie.outerTie === "EDC25-U Tie-WP" && Math.abs(shortGapTie.outerEmbedment_mm - 50.23) < 1e-6, "the U tie is used at the smallest gap the rules allow");
 
 // One millimetre tighter and the post no longer fits.
 const tooTight = W.outerTieSelectionEngine.calculateWallAndTie(up85, {
@@ -91,9 +103,9 @@ const lTie = W.outerTieSelectionEngine.calculateWallAndTie(lp125, {
   cavityWidth_mm: 90,
   outerLeafThickness_mm: 100
 });
-assert(lTie.postProjectionIntoCavity_mm === 35 && lTie.outerTie === "EDC25-125" && Math.abs(lTie.outerEmbedment_mm - 59.23) < 1e-6, "L placement uses 90 mm inner embedment and selects the outer EDC tie");
+assert(lTie.postProjectionIntoCavity_mm === 35 && lTie.outerTie === "EDC25-125-WP" && Math.abs(lTie.outerEmbedment_mm - 59.23) < 1e-6, "L placement uses 90 mm inner embedment and selects the outer EDC tie");
 
-assert(uTie.innerTie === "EDC25-U tie", "the U post's inner-leaf tie carries the catalogue name");
+assert(uTie.innerTie === "EDC25-U Tie-WP", "the U post's inner-leaf tie carries the catalogue name");
 assert(
   uTie.innerTieActualLength_mm === 84 &&
   Math.abs(uTie.innerTieEmbedment_mm - 65.23) < 1e-9 &&
@@ -155,8 +167,10 @@ assert(
   lParapet.valid &&
   lParapet.selected.section.name === "LP 125x70x4" &&
   lParapet.selected.calculation.numberOfTies === 3 &&
-  Math.abs(lParapet.selected.finalCapacity_kN - 6.75) < 1e-9,
-  "800 mm L parapet uses three ties and gives 6.75 kN"
+  lParapet.selected.calculation.tieStrength === 2.427 &&
+  Math.abs(lParapet.selected.calculation.totalTiesCapacity - 3 * 2.427) < 1e-9 &&
+  Math.abs(lParapet.selected.finalCapacity_kN - 7.27) < 1e-9,
+  "800 mm L parapet: three levels x 2.427 (EDC25-125, L cantilever) = 7.281 kN of ties; bending governs at 7.27 kN"
 );
 
 const pointLoad = W.automaticSelectionEngine.runDesign({
@@ -278,7 +292,7 @@ assert(true, "the final design value is rounded down to 2 dp, never up");
   //
   // UP 85x60x4 sits 6 mm clear, so a 106 mm cavity leaves exactly 15 mm.
   const tight = run("UP 85x60x4", 106, 70);
-  assert(tight.suitable && tight.outerTie === "EDC25-U tie",
+  assert(tight.suitable && tight.outerTie === "EDC25-U Tie-WP",
     "the U tie is taken where it reaches");
   assert(Math.abs(tight.outerEmbedment_mm - 50.23) < 1e-9,
     "the U tie embeds 50.23 mm, inside the 70 mm leaf");
@@ -286,20 +300,20 @@ assert(true, "the final design value is rounded down to 2 dp, never up");
   // Same gap, ordinary outer leaf: still the U tie, because it is checked
   // first and it reaches. EDC25-100 would have embedded 74.23 mm.
   const roomy = run("UP 85x60x4", 106, 100);
-  assert(roomy.suitable && roomy.outerTie === "EDC25-U tie",
+  assert(roomy.suitable && roomy.outerTie === "EDC25-U Tie-WP",
     "the U tie is taken first even where an EDC would also fit");
 
   // One millimetre wider and the U tie no longer reaches, so the EDC takes
   // over - into a 100 mm leaf it fits, into a 70 mm leaf nothing suits.
   const justPast = run("UP 85x60x4", 107, 100);
-  assert(justPast.suitable && justPast.outerTie === "EDC25-100",
+  assert(justPast.suitable && justPast.outerTie === "EDC25-100-WP",
     "past 15.23 mm of gap the EDC takes over");
   assert(!run("UP 85x60x4", 107, 70).suitable,
     "and in a thin leaf past that gap nothing suits");
 
   // Ordinary walls are untouched.
   const normal = run("UP 90x60x6", 150, 100);
-  assert(normal.suitable && normal.outerTie === "EDC25-125",
+  assert(normal.suitable && normal.outerTie === "EDC25-125-WP",
     "ordinary cavities still select the EDC tie they always did");
 
   // Whatever is chosen must never over-penetrate.
@@ -335,14 +349,14 @@ assert(true, "the U tie is scanned for the outer leaf when the cavity is tight")
   assert(value() === 8, "an accepted constant takes the new value");
 
   // Tie capacities and tie geometry go through the same parser.
-  const tie = () => D.tieRows().find((t) => t.name === "EDC25-100");
-  const capBefore = tie().capacity_kN;
+  const tie = () => D.tieRows().find((t) => t.name === "EDC25-100-WP");
+  const capBefore = tie().cases.L_SS;
   ["", "  ", "abc"].forEach((bad) => {
-    assert(D.setTieCapacity("EDC25-100", bad) === false, `a tie capacity rejects ${JSON.stringify(bad)}`);
-    assert(tie().capacity_kN === capBefore, "a rejected tie capacity keeps the previous value");
+    assert(D.setTieCase("EDC25-100-WP", "L_SS", bad) === false, `a tie capacity rejects ${JSON.stringify(bad)}`);
+    assert(tie().cases.L_SS === capBefore, "a rejected tie capacity keeps the previous value");
   });
   const lenBefore = tie().actual_mm;
-  assert(D.setTieField("EDC25-100", "actual_mm", "") === false, "a tie length rejects a blank");
+  assert(D.setTieField("EDC25-100-WP", "actual_mm", "") === false, "a tie length rejects a blank");
   assert(tie().actual_mm === lenBefore, "a rejected tie length keeps the previous value");
 
   // A new tie with no length must not be created with a zero length.
@@ -360,12 +374,12 @@ assert(true, "an emptied or invalid design figure keeps the previous value, neve
 (function anAddedTieIsFullyEditable() {
   const D = context.window.Windpost.designData;
   assert(D.addTie({ name: "TEST-ADD", nominal_mm: 400, actual_mm: 408 }) === true, "a tie can be added");
-  assert(D.setTieCapacity("TEST-ADD", 3.1) === true, "an added tie accepts a capacity");
-  assert(D.tieRows().find((t) => t.name === "TEST-ADD").capacity_kN === 3.1, "the capacity is kept");
+  assert(D.setTieCase("TEST-ADD", "L_SS", 3.1) === true, "an added tie accepts a level capacity per case");
+  assert(D.tieCase("TEST-ADD", "L_SS") === 3.1, "the capacity is kept");
   assert(D.setTieField("TEST-ADD", "actual_mm", 420) === true, "an added tie can be re-measured");
   assert(D.outerTieSizes().find((t) => t.name === "TEST-ADD").actual_mm === 420, "selection sees the new length");
-  assert(D.setTieCapacity("TEST-ADD", "") === false, "a blank capacity is refused");
-  assert(D.tieRows().find((t) => t.name === "TEST-ADD").capacity_kN === 3.1, "a refused capacity keeps the previous value");
+  assert(D.setTieCase("TEST-ADD", "L_SS", "") === false, "a blank capacity is refused");
+  assert(D.tieCase("TEST-ADD", "L_SS") === 3.1, "a refused capacity keeps the previous value");
   assert(D.removeTie("TEST-ADD") === true, "an added tie can be removed");
   D.reset();
 })();
@@ -443,8 +457,8 @@ assert(
   // is covered by connections-tests; here the header and tie wording.
   const html = R.designReportService.buildReport(d);
   assert(!html.includes("locked design assumptions"), "the report header carries no engine boilerplate");
-  assert(html.includes("Tie capacity per level") && html.includes("7.926 kN/level"),
-    "a DU's 2 EDC + 2 U ties are reported as one capacity per level");
+  assert(html.includes("Tie capacity per level") && html.includes("3.427 kN/level"),
+    "a DU's two ties on each face are reported as one capacity per level (3.427 from the tie table)");
   assert(!html.includes("kN/tie"), "nothing is labelled per tie");
   assert(html.includes("N<sub>levels</sub>"), "the multiplier is the number of tie levels");
 })();

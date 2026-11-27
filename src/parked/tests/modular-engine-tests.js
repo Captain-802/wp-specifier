@@ -11,6 +11,7 @@ global.addEventListener = () => {};
 
 [
   "js/data/windpost-parameters.js",
+  "js/data/tie-capacities.js",
   "js/config.js",
   "js/data/l-section-database.js",
   "js/data/u-section-database.js",

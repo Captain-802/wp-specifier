@@ -153,7 +153,7 @@
             <label class="choice-card">
               <input type="radio" name="designMode" value="automatic" checked>
               <span class="choice-content text-choice">
-                <span><strong>Enter required load</strong><small>Pick the first section that carries it</small></span>
+                <span><strong>Enter required load</strong><small>Pick the lightest section that carries it</small></span>
                 <b class="choice-tick">&#10003;</b>
               </span>
             </label>
@@ -176,7 +176,7 @@
             <label class="field featured-field">
               <span id="required-load-label">Required total ULS UDL load <b>*</b></span>
               <span class="input-with-unit"><input id="required-load" type="number" value="13" min="0.001" step="0.01" inputmode="decimal"><em>kN</em></span>
-              <small>The software selects the first available standard section with sufficient final capacity.</small>
+              <small>The software selects the lightest standard section (by post weight) that fits the wall and has sufficient final capacity.</small>
             </label>
           </div>
           <div id="custom-input" class="conditional-block hidden">
@@ -313,7 +313,7 @@
           <h2>Your windpost specification will appear here.</h2>
           <p>Complete the sections above and run the selection to see the post, final capacity and supplied ties.</p>
           <ul>
-            <li>First suitable standard section</li>
+            <li>Lightest suitable standard section</li>
             <li>Final governing ULS capacity</li>
             <li>Inner and outer tie schedule</li>
           </ul>
@@ -342,6 +342,7 @@
   </footer>
 
   <script src="./js/data/windpost-parameters.js"></script>
+  <script src="./js/data/tie-capacities.js"></script>
   <script src="./js/config.js"></script>
   <script src="./js/engines/fold-width-engine.js"></script>
   <script src="./js/utils.js"></script>

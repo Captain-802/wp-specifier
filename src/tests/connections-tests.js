@@ -14,6 +14,7 @@ context.window.window = context.window;
 
 [
   "js/data/windpost-parameters.js",
+  "js/data/tie-capacities.js",
   "js/config.js",
   "js/engines/fold-width-engine.js",
   "js/utils.js",
@@ -74,7 +75,8 @@ const lCase = W.automaticSelectionEngine.runDesign({
   type: "L", supportCondition: "simplySupported", loadType: "udl", mode: "manual", length_mm: 1000, selectedSectionName: "LP 130x70x5",
   wall: { innerLeafThickness_mm: 100, cavityWidth_mm: 200, outerLeafThickness_mm: 100 }
 });
-assert(lCase.valid && near(lCase.selected.finalCapacity_kN, 6.75, 1e-9), "LP 130x70x5 at 1000 mm: 6.75 kN (3 ties x 2.25)");
+// Owner's tie table (27 Nov 2026): EDC25-225 on an L post, simply supported = 2.42667 kN per level.
+assert(lCase.valid && lCase.selected.wall.outerTie === "EDC25-225-WP" && near(lCase.selected.finalCapacity_kN, 7.28, 1e-9), "LP 130x70x5 at 1000 mm: 7.28 kN (3 levels x 2.42667, EDC25-225)");
 const lConn = C.select({
   type: "L", supportCondition: "simplySupported", loadType: "udl", length_mm: 1000,
   section: lCase.selected.section, finalCapacity_kN: lCase.selected.finalCapacity_kN, numberOfTies: 3,
@@ -125,6 +127,18 @@ const duConn = C.select({ type: "DU", supportCondition: "simplySupported", loadT
 assert(duConn.ties.innerCount === 6 && duConn.ties.outerCount === 6, "DU shows two ties per level");
 assert(near(duConn.post.weight_kg, 15.27, 1e-9), "DU 60x60x6 at 1 m weighs 15.27 kg (double U)");
 assert(duConn.head.code === "DU-T3" && duConn.base.code === "DU-B3" && near(duConn.base.weight_kg, 1.52), "DU fixings resolve and DU-B3 uses the standard plate");
+
+// ---- U post area and weight: the owner's reference figures ----------------
+// Owner, 27 Nov 2026: UP 55x60x4 = 640.5309 mm2 and 12.58 kg, UP 120x80x8 =
+// 2002.12386 mm2 and 47 kg (a 2500 mm post). The weight is the fold blank on
+// the workbook line (2a + b ...) x t x length x density, kept on purpose.
+const ownerU = [["UP 55x60x4", 640.5309, 12.58], ["UP 120x80x8", 2002.12386, 47.03]];
+ownerU.forEach(([name, area, kg]) => {
+  const section = W.uSectionDatabase.sections.find((s) => s.name === name);
+  const weight = C.postWeight(section, 2500);
+  assert(near(section.crossSectionalArea_mm2, area, 1e-4) && near(weight.weight_kg, kg, 1e-9),
+    `${name}: ${area} mm2 and ${kg} kg for a 2500 mm post`);
+});
 
 // ---- special connection overrides -----------------------------------------
 const special = C.select({ ...{ type: "U", supportCondition: "simplySupported", loadType: "udl", length_mm: 3500, section: up55, finalCapacity_kN: 3, numberOfTies: 14,

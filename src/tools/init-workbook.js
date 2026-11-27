@@ -18,6 +18,8 @@ const XLSX = require("./vendor/xlsx.mini.min.js");
 const context = vm.createContext({ console, window: {} });
 context.window.window = context.window;
 [
+  "js/data/windpost-parameters.js",
+  "js/data/tie-capacities.js",
   "js/config.js",
   "js/utils.js",
   "js/data/standard-section-heights.js",
@@ -75,6 +77,16 @@ const tieRows = [
 ];
 const heightRows = [["standard_height_mm"], ...W.standardSectionHeights.map((h) => [h])];
 
+// The owner's tie table: capacity of one tie level per outer tie, post, case.
+const table = W.tieCapacities;
+const tieCapacityRows = table ? [
+  ["tie", "nominal_mm", "actual_mm", ...table.cases],
+  ...Object.keys(table.rows).map((name) => {
+    const r = table.rows[name];
+    return [name, r.nominal_mm ?? "", r.actual_mm, ...table.cases.map((k) => (r[k] == null ? "" : r[k]))];
+  })
+] : null;
+
 const instructions = [
   ["Windpost Select — database workbook"],
   [""],
@@ -104,6 +116,7 @@ XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sectionRows(W.uSectionD
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(sectionRows(W.lSectionDatabase.sections)), "L_Sections");
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(heightRows), "Heights");
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(tieRows), "Ties");
+if (tieCapacityRows) XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(tieCapacityRows), "Tie_Capacity");
 XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(constantRows), "Constants");
 
 const outPath = path.join(root, "windpost-database.xlsx");

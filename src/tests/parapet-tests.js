@@ -10,6 +10,7 @@ context.window.window = context.window;
 
 [
   "js/data/windpost-parameters.js",
+  "js/data/tie-capacities.js",
   "js/config.js",
   "js/utils.js",
   "js/data/standard-section-heights.js",

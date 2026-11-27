@@ -221,7 +221,7 @@
       return embedment >= minimum && embedment <= outerThickness_mm;
     });
     const selected = suitable || profiles[profiles.length - 1] || {
-      name: "EDC25-150",
+      name: "EDC25-150-WP",
       nominalLength_mm: 150,
       overallLength_mm: 158,
       width_mm: 21,

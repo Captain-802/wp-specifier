@@ -88,18 +88,18 @@
     const projection = finite(section.a_mm, 125) - embed;
     const gap = finite(wall.cavityWidth_mm, 150) - projection;
     const ties = [
-      { name: "EDC25-100", nominal_mm: 100, actual_mm: 108 },
-      { name: "EDC25-125", nominal_mm: 125, actual_mm: 133 },
-      { name: "EDC25-150", nominal_mm: 150, actual_mm: 158 },
-      { name: "EDC25-175", nominal_mm: 175, actual_mm: 183 },
-      { name: "EDC25-200", nominal_mm: 200, actual_mm: 208 },
-      { name: "EDC25-225", nominal_mm: 225, actual_mm: 233 },
-      { name: "EDC25-250", nominal_mm: 250, actual_mm: 258 },
-      { name: "EDC25-275", nominal_mm: 275, actual_mm: 283 },
-      { name: "EDC25-300", nominal_mm: 300, actual_mm: 308 },
-      { name: "EDC25-325", nominal_mm: 325, actual_mm: 333 },
-      { name: "EDC25-350", nominal_mm: 350, actual_mm: 358 },
-      { name: "EDC25-375", nominal_mm: 375, actual_mm: 383 }
+      { name: "EDC25-100-WP", nominal_mm: 100, actual_mm: 108 },
+      { name: "EDC25-125-WP", nominal_mm: 125, actual_mm: 133 },
+      { name: "EDC25-150-WP", nominal_mm: 150, actual_mm: 158 },
+      { name: "EDC25-175-WP", nominal_mm: 175, actual_mm: 183 },
+      { name: "EDC25-200-WP", nominal_mm: 200, actual_mm: 208 },
+      { name: "EDC25-225-WP", nominal_mm: 225, actual_mm: 233 },
+      { name: "EDC25-250-WP", nominal_mm: 250, actual_mm: 258 },
+      { name: "EDC25-275-WP", nominal_mm: 275, actual_mm: 283 },
+      { name: "EDC25-300-WP", nominal_mm: 300, actual_mm: 308 },
+      { name: "EDC25-325-WP", nominal_mm: 325, actual_mm: 333 },
+      { name: "EDC25-350-WP", nominal_mm: 350, actual_mm: 358 },
+      { name: "EDC25-375-WP", nominal_mm: 375, actual_mm: 383 }
     ];
     const connection = 7.6 + 11.17;
     const selected = ties.find((tie) => tie.actual_mm - connection >= gap + 55);

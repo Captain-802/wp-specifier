@@ -3,14 +3,16 @@
 
   // Editable design data, laid out like the workbook sheets:
   //
-  //   Ties         one capacity per tie product (EDC25-100 ... EDC25-375,
-  //                Shear Tie, EDC25-U Tie), as the Ties sheet lists them.
-  //                A tie level is a chain wind -> outer leaf -> EDC tie ->
-  //                post -> inner tie -> inner leaf, so the level capacity is
-  //                the weaker of the two ties. A DU carries two ties per
-  //                level; its capacity is counted per level, as the approved
-  //                workbook does, so the catalogue figures reproduce exactly:
-  //                U / DU 1.713 (governed by the U tie), L / I 2.250.
+  //   Ties         the owner's tie table (Tie_Capacity sheet, 27 Nov 2026):
+  //                for every outer tie (EDC25-U Tie-WP, EDC25-100-WP ... 375-WP) the
+  //                capacity of one tie LEVEL by post and case - U / L / DU x
+  //                simply supported / cantilever UDL / cantilever top point
+  //                load. The outer tie the wall selects picks the row, the
+  //                post and case pick the column, and that cell is the level
+  //                capacity (a DU's two ties on each face are already in its
+  //                3.427). A point load is not carried by the ties, so its
+  //                column holds a high figure (100). An I post has no outer
+  //                tie; its level is the shear tie's single capacity.
   //   Constants    the design assumptions (fy, E, secant curve, tie spacing).
   //   Bolts A      anchor capacities (family / anchor / SKU / shear / tension).
   //   Bolts C      bolt SKUs with the quantity under every connection code.
@@ -23,7 +25,8 @@
   // Pure data engine: no DOM.
 
   const windpost = global.Windpost = global.Windpost || {};
-  const VERSION = 1;
+  // 2: tie capacities per post and case (tieCases), 27 Nov 2026.
+  const VERSION = 2;
   const STORAGE_KEY = "windpost.designData.v1";
 
   const config = windpost.config || {};
@@ -31,11 +34,18 @@
   const DB = windpost.connectionsDatabase || { connections: [], anchors: [], boltSkus: [] };
   const FAMILY_STRENGTH = config.DEFAULT_TIE_STRENGTH_KN || { U: 1.713, L: 2.25, DU: 1.713, I: 2.25 };
   // One product, one name, wherever it appears.
-  const U_TIE = config.U_TIE_NAME || "EDC25-U tie";
+  const U_TIE = config.U_TIE_NAME || "EDC25-U Tie-WP";
   const SHEAR_TIE = config.SHEAR_TIE_NAME || "Shear tie";
-  // What the tie list used to call the U tie. A project or a browser saved
-  // before the rename keys its edits on the old name.
-  const LEGACY_TIE_NAMES = Object.freeze({ "U tie": U_TIE });
+  // What the ties used to be called. A project or a browser saved before a
+  // rename keys its edits on the old name, so those edits are moved across:
+  // "U tie" and "EDC25-U tie" -> the U tie; "EDC25-100" -> "EDC25-100-WP" ...
+  // (owner's tie names, 27 Nov 2026).
+  const LEGACY_TIE_NAMES = Object.freeze({
+    "U tie": U_TIE,
+    "EDC25-U tie": U_TIE,
+    ...Object.fromEntries([100, 125, 150, 175, 200, 225, 250, 275, 300, 325, 350, 375]
+      .map(nominal => [`EDC25-${nominal}`, `EDC25-${nominal}-WP`]))
+  });
 
   const BOLT_FAMILIES = Object.freeze(["Stainless Steel Bolts", "RGM BOLTS", "FAZ II BOLTS", "FAZ II PLUS BOLTS"]);
   const ANCHOR_FAMILIES = Object.freeze(["RGM", "FAZ II", "FAZ II PLUS"]);
@@ -53,18 +63,48 @@
     if (engine && Array.isArray(engine.TIE_LIST) && engine.TIE_LIST.length) {
       return engine.TIE_LIST.map(t => ({ name: t.name, nominal_mm: t.nominal_mm, actual_mm: t.actual_mm }));
     }
-    return TIES_SHEET.map(([nominal, actual]) => ({ name: `EDC25-${nominal}`, nominal_mm: nominal, actual_mm: actual }));
+    return TIES_SHEET.map(([nominal, actual]) => ({ name: `EDC25-${nominal}-WP`, nominal_mm: nominal, actual_mm: actual }));
   }
 
-  // The catalogue tie rows. Capacities: the EDC (outer) ties carry the
-  // stronger family figure, the U tie the U figure and the shear tie the L
-  // figure, so min(inner, outer) gives the published level strengths.
-  const OUTER_DEFAULT_KN = Math.max(Number(FAMILY_STRENGTH.U) || 0, Number(FAMILY_STRENGTH.L) || 0);
-  // The U tie is "both": it ties a U or DU post back to the inner leaf, and
-  // in a cavity too tight for the shortest EDC it serves the outer leaf too.
+  // ---- the tie table: capacity per level by tie, post and case ------------
+  const TABLE = windpost.tieCapacities || null;
+  const CASES = Object.freeze(TABLE && Array.isArray(TABLE.cases) ? [...TABLE.cases]
+    : ["U_SS", "U_Cant", "U_Point", "L_SS", "L_Cant", "L_Point", "DU_SS", "DU_Cant", "DU_Point"]);
+  const CASE_LABELS = Object.freeze({ SS: "simply supported", Cant: "cantilever UDL", Point: "cantilever point load" });
+
+  // The column a design reads: post family x support x load.
+  function caseKey(type, supportCondition, loadType) {
+    const family = type === "DU" ? "DU" : type === "L" ? "L" : "U";
+    const support = supportCondition === "cantilever"
+      ? (loadType === "tipPointLoad" ? "Point" : "Cant")
+      : "SS";
+    return `${family}_${support}`;
+  }
+
+  function caseLabel(key) {
+    const [family, support] = String(key).split("_");
+    return `${family} ${CASE_LABELS[support] || support}`;
+  }
+
+  // A tie's catalogue row of the table. Without the generated table the
+  // family figures stand in (old single-strength behaviour).
+  function catalogueCases(name) {
+    const row = TABLE && TABLE.rows ? TABLE.rows[name] : null;
+    const out = {};
+    CASES.forEach(key => {
+      if (row) { out[key] = row[key] == null ? null : Number(row[key]); return; }
+      const family = key.split("_")[0];
+      out[key] = family === "DU" ? 2 * Number(FAMILY_STRENGTH.U) : Number(FAMILY_STRENGTH[family]);
+    });
+    return out;
+  }
+
+  // The shear tie carries the I post (no outer tie). The U tie is "both": it
+  // ties a U or DU post back to the inner leaf, and in a cavity too tight for
+  // the shortest EDC it is the outer tie, with its own row of the table.
   const INNER_TIES = Object.freeze([
-    { name: U_TIE, label: U_TIE, kind: "both", posts: "U, DU inner; any outer", nominal_mm: null, actual_mm: 84, width_mm: 21, thickness_mm: 1.2, catalogue_kN: Number(FAMILY_STRENGTH.U) },
-    { name: SHEAR_TIE, label: "Shear Tie", kind: "inner", posts: "L, I", nominal_mm: null, actual_mm: 240, width_mm: 21, thickness_mm: 1.2, catalogue_kN: Number(FAMILY_STRENGTH.L) }
+    { name: U_TIE, label: U_TIE, kind: "both", posts: "U, DU inner; any outer", nominal_mm: null, actual_mm: 84, width_mm: 21, thickness_mm: 1.2 },
+    { name: SHEAR_TIE, label: "Shear Tie", kind: "inner", posts: "L inner; I level", nominal_mm: null, actual_mm: 240, width_mm: 21, thickness_mm: 1.2, catalogue_kN: Number(FAMILY_STRENGTH.I ?? FAMILY_STRENGTH.L) }
   ]);
 
   function catalogueTies() {
@@ -78,7 +118,7 @@
         nominal_mm: t.nominal_mm, actual_mm: t.actual_mm,
         width_mm: profile ? profile.width_mm : 21,
         thickness_mm: profile ? profile.thickness_mm : (t.nominal_mm >= 325 ? 1.5 : 1.2),
-        catalogue_kN: OUTER_DEFAULT_KN
+        cases: catalogueCases(t.name)
       };
     });
     const shear = profiles && profiles.shearTie;
@@ -90,9 +130,32 @@
       if (t.name === SHEAR_TIE && shear) {
         return { ...t, actual_mm: shear.overallLength_mm, width_mm: shear.width_mm, thickness_mm: shear.thickness_mm };
       }
-      if (t.name === U_TIE && uLength !== null) return { ...t, actual_mm: uLength };
+      if (t.name === U_TIE) {
+        const row = TABLE && TABLE.rows ? TABLE.rows[U_TIE] : null;
+        return { ...t, nominal_mm: row && row.nominal_mm != null ? row.nominal_mm : t.nominal_mm,
+          actual_mm: uLength !== null ? uLength : t.actual_mm, cases: catalogueCases(U_TIE) };
+      }
       return { ...t };
     }));
+  }
+
+  // A tie added in the page starts with the longest catalogue tie's figures
+  // (the lowest L figures), to be edited per case.
+  function defaultAddedCases() {
+    const outer = catalogueTies().filter(t => t.kind === "outer")
+      .sort((a, b) => b.actual_mm - a.actual_mm);
+    return { ...(outer[0] ? outer[0].cases : catalogueCases("")) };
+  }
+
+  function cleanCases(src, fallback) {
+    const out = { ...fallback };
+    if (src && typeof src === "object") {
+      CASES.forEach(key => {
+        const v = finite(src[key]);
+        if (v !== null && v > 0 && v <= 1000) out[key] = v;
+      });
+    }
+    return out;
   }
 
   const PT = (windpost.parameters && windpost.parameters.tie) || {};
@@ -112,8 +175,8 @@
     { key: "minimumOuterEmbedment_mm", label: "Minimum outer tie embedment", hint: "least tie embedment into the outer leaf", unit: "mm", decimals: 1, min: 0, max: 300, value: PT.minEmbedment_mm ?? 50 },
     { key: "tieNotchLength_mm", label: "Tie notch length", hint: "consumed by the windpost slot", unit: "mm", decimals: 2, min: 0, max: 100, value: PT.notch_mm ?? 7.6 },
     { key: "tieTailBeyondNotch_mm", label: "Tie tail beyond notch", hint: "consumed beyond the notch", unit: "mm", decimals: 2, min: 0, max: 100, value: PT.tailBeyondNotch_mm ?? 11.17 },
-    { key: "uTieActualLength_mm", label: "EDC25-U tie actual length", hint: "the U tie, inner leaf or outer", unit: "mm", decimals: 1, min: 1, max: 500, value: PT.uTieActualLength_mm ?? 84 },
-    { key: "uTieInnerEmbedment_mm", label: "EDC25-U tie inner-leaf embedment", hint: "the U tie in the inner leaf", unit: "mm", decimals: 2, min: 0, max: 500, value: PT.uTieInnerEmbedment_mm ?? 65.23 }
+    { key: "uTieActualLength_mm", label: "EDC25-U Tie-WP actual length", hint: "the U tie, inner leaf or outer", unit: "mm", decimals: 1, min: 1, max: 500, value: PT.uTieActualLength_mm ?? 84 },
+    { key: "uTieInnerEmbedment_mm", label: "EDC25-U Tie-WP inner-leaf embedment", hint: "the U tie in the inner leaf", unit: "mm", decimals: 2, min: 0, max: 500, value: PT.uTieInnerEmbedment_mm ?? 65.23 }
   ]);
 
   function catalogueAnchors() {
@@ -138,7 +201,7 @@
 
   const empty = () => ({
     version: VERSION,
-    ties: {}, design: {},
+    ties: {}, tieCases: {}, design: {},
     tieFields: {}, tiesAdded: [], tiesRemoved: [],
     anchors: {}, anchorsAdded: [], anchorsRemoved: [],
     boltSkus: {}, boltSkusAdded: [], boltSkusRemoved: [],
@@ -172,6 +235,7 @@
   // ---- ties -----------------------------------------------------------------
 
   const TIE_GEOMETRY = ["nominal_mm", "actual_mm", "width_mm", "thickness_mm"];
+  const has = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
 
   function tieRows() {
     const rows = catalogueTies()
@@ -181,20 +245,22 @@
       name: t.name, label: t.name, kind: "outer", posts: "U, L, DU",
       nominal_mm: t.nominal_mm, actual_mm: t.actual_mm,
       width_mm: t.width_mm, thickness_mm: t.thickness_mm,
-      catalogue_kN: t.capacity_kN, added: true
+      cases: { ...t.cases }, added: true
     }));
     return rows.map(row => {
       const fields = store.tieFields[row.name] || {};
-      const capEdited = Object.prototype.hasOwnProperty.call(store.ties, row.name);
-      const out = { ...row, catalogue: { ...row } };
+      const caseEdits = row.added ? {} : (store.tieCases[row.name] || {});
+      const capEdited = has(store.ties, row.name);
+      const out = { ...row, catalogue: { ...row, cases: row.cases ? { ...row.cases } : undefined } };
       TIE_GEOMETRY.forEach(key => {
         if (Number.isFinite(Number(fields[key]))) out[key] = Number(fields[key]);
       });
-      out.capacity_kN = capEdited ? store.ties[row.name] : row.catalogue_kN;
-      out.edited = capEdited || Object.keys(fields).length > 0 || row.added;
+      if (row.cases) out.cases = { ...row.cases, ...caseEdits };
+      if (row.catalogue_kN !== undefined) out.capacity_kN = capEdited ? store.ties[row.name] : row.catalogue_kN;
+      out.edited = capEdited || Object.keys(fields).length > 0 || Object.keys(caseEdits).length > 0 || row.added;
       return out;
     }).sort((a, b) => {
-      const rank = row => (row.kind === "outer" ? 0 : row.kind === "both" ? 1 : 2);
+      const rank = row => (row.kind === "both" ? 0 : row.kind === "outer" ? 1 : 2);
       return (rank(a) - rank(b)) || ((Number(a.actual_mm) || 0) - (Number(b.actual_mm) || 0));
     });
   }
@@ -223,6 +289,31 @@
     return true;
   }
 
+  // One cell of the tie table: the level capacity for tie `name` under
+  // `key` (U_SS, L_Cant, DU_SS ...). Blank or non-positive is refused.
+  function setTieCase(name, key, value) {
+    if (!CASES.includes(key)) return false;
+    const v = finite(value);
+    if (v === null || v <= 0 || v > 1000) return false;
+    const added = store.tiesAdded.find(t => t.name === name);
+    if (added) { added.cases[key] = v; notify(); return true; }
+    const row = catalogueTies().find(t => t.name === name && t.cases);
+    if (!row) return false;
+    const o = store.tieCases[name] || (store.tieCases[name] = {});
+    const catalogue = Number(row.cases[key]);
+    if (Number.isFinite(catalogue) && Math.abs(v - catalogue) < 1e-12) delete o[key]; else o[key] = v;
+    if (!Object.keys(o).length) delete store.tieCases[name];
+    notify();
+    return true;
+  }
+
+  function tieCase(name, key) {
+    const row = tieRows().find(t => t.name === name && t.cases);
+    if (!row) return null;
+    const v = Number(row.cases[key]);
+    return Number.isFinite(v) ? v : null;
+  }
+
   function addTie(row) {
     const name = String(row && row.name || "").trim();
     if (!name) return false;
@@ -237,7 +328,7 @@
       actual_mm: actual,
       width_mm: finite(row.width_mm) ?? 21,
       thickness_mm: finite(row.thickness_mm) ?? 1.2,
-      capacity_kN: finite(row.capacity_kN) ?? OUTER_DEFAULT_KN
+      cases: cleanCases(row && row.cases, defaultAddedCases())
     });
     notify();
     return true;
@@ -248,26 +339,24 @@
     if (addedIndex >= 0) store.tiesAdded.splice(addedIndex, 1);
     else if (catalogueTies().some(t => t.name === name && t.kind === "outer")) {
       if (!store.tiesRemoved.includes(name)) store.tiesRemoved.push(name);
-      delete store.ties[name]; delete store.tieFields[name];
+      delete store.ties[name]; delete store.tieFields[name]; delete store.tieCases[name];
     } else return false;
     notify();
     return true;
   }
 
+  // The single capacity of a tie that has one: the shear tie, which sets the
+  // level of an I post. Table ties are read per case with tieCase().
   function tieCapacity(name) {
-    if (Object.prototype.hasOwnProperty.call(store.ties, name)) return store.ties[name];
+    if (has(store.ties, name)) return store.ties[name];
     const row = catalogueTies().find(t => t.name === name);
-    return row ? row.catalogue_kN : null;
+    return row && row.catalogue_kN !== undefined ? row.catalogue_kN : null;
   }
 
   function setTieCapacity(name, value) {
     const n = finite(value);
-    if (n === null || n < 0 || n > 1000) return false;
-    // A tie added here has no catalogue row to compare against, so its
-    // capacity is held on the added row itself, the way its geometry is.
-    const added = store.tiesAdded.find(t => t.name === name);
-    if (added) { added.capacity_kN = n; notify(); return true; }
-    const row = catalogueTies().find(t => t.name === name);
+    if (n === null || n <= 0 || n > 1000) return false;
+    const row = catalogueTies().find(t => t.name === name && t.catalogue_kN !== undefined);
     if (!row) return false;
     if (Math.abs(n - row.catalogue_kN) < 1e-12) delete store.ties[name];
     else store.ties[name] = n;
@@ -279,25 +368,26 @@
     return type === "L" || type === "I" ? SHEAR_TIE : U_TIE;
   }
 
-  // The level capacity for a post: the weaker of its inner tie and the
-  // outer tie the wall selected. Counted per level for every family (a DU's
-  // second tie is shown on the schedule, not added to the capacity), as the
-  // approved workbook does.
-  function levelCapacity(type, innerTie, outerTie) {
-    const inner = tieCapacity(innerTieName(type));
-    if (type === "I" || !outerTie || outerTie === "None") return inner;
-    const outer = tieCapacity(outerTie);
-    if (outer === null) return inner;
-    const rule = (windpost.config.TIE_LEVEL_RULE || {})[type] || "weakest";
-    return rule === "sum" ? inner + outer : Math.min(inner, outer);
+  // The capacity of one tie LEVEL: the cell of the tie table for the outer
+  // tie the wall selected, in the column of the post and case. An I post has
+  // no outer tie and takes the shear tie's capacity. Where no outer tie is
+  // known (the wall does not fit) the lowest figure any tie gives for that
+  // case stands in, so a capacity is still shown for the unsuitable section.
+  function levelCapacity(type, outerTie, supportCondition, loadType) {
+    if (type === "I") return tieCapacity(SHEAR_TIE);
+    const key = caseKey(type, supportCondition, loadType);
+    const own = outerTie && outerTie !== "None" ? tieCase(outerTie, key) : null;
+    if (own !== null && own > 0) return own;
+    return familyCapacity(type, supportCondition, loadType);
   }
 
-  // Without a wall (no outer tie known yet): the catalogue level strength.
-  function familyCapacity(type) {
-    const inner = tieCapacity(innerTieName(type));
-    if (type === "I") return inner;
-    const outers = tieRows().filter(t => t.kind === "outer").map(t => t.capacity_kN);
-    return outers.length ? Math.min(inner, Math.max(...outers)) : inner;
+  // The lowest level capacity any tie gives for the case (no wall known).
+  function familyCapacity(type, supportCondition, loadType) {
+    if (type === "I") return tieCapacity(SHEAR_TIE);
+    const key = caseKey(type, supportCondition, loadType);
+    const all = tieRows().filter(t => t.cases).map(t => Number(t.cases[key]))
+      .filter(v => Number.isFinite(v) && v > 0);
+    return all.length ? Math.min(...all) : null;
   }
 
   // ---- design assumptions ---------------------------------------------------
@@ -509,12 +599,21 @@
     const fmt = (v, d = 3) => Number(v).toFixed(d);
     tieRows().forEach(t => {
       if (t.added) {
-        lines.push(`Tie ${t.name} added: ${fmt(t.actual_mm, 1)} mm actual, ${fmt(t.capacity_kN)} kN`);
+        lines.push(`Tie ${t.name} added: ${fmt(t.actual_mm, 1)} mm actual; per level ` +
+          CASES.filter(k => Number.isFinite(Number(t.cases[k]))).map(k => `${caseLabel(k)} ${fmt(t.cases[k])}`).join(", ") + " kN");
         return;
       }
       if (!t.edited) return;
-      if (Number(t.capacity_kN) !== Number(t.catalogue_kN)) {
+      if (t.catalogue_kN !== undefined && Number(t.capacity_kN) !== Number(t.catalogue_kN)) {
         lines.push(`${t.label} capacity ${fmt(t.catalogue_kN)} -> ${fmt(t.capacity_kN)} kN`);
+      }
+      if (t.cases && t.catalogue.cases) {
+        CASES.forEach(key => {
+          const was = Number(t.catalogue.cases[key]), now = Number(t.cases[key]);
+          if (Number.isFinite(now) && was !== now) {
+            lines.push(`${t.label} ${caseLabel(key)} level ${Number.isFinite(was) ? fmt(was) : "blank"} -> ${fmt(now)} kN`);
+          }
+        });
       }
       TIE_GEOMETRY.forEach(key => {
         const was = Number(t.catalogue[key]), now = Number(t[key]);
@@ -549,7 +648,7 @@
       count: lines.length,
       lines,
       byArea: {
-        ties: Object.keys(store.ties).length,
+        ties: Object.keys(store.ties).length + Object.keys(store.tieCases).reduce((n, k) => n + Object.keys(store.tieCases[k]).length, 0),
         design: Object.keys(store.design).length,
         anchors: Object.keys(store.anchors).length + store.anchorsAdded.length + store.anchorsRemoved.length,
         boltSkus: Object.keys(store.boltSkus).length + store.boltSkusAdded.length + store.boltSkusRemoved.length,
@@ -561,7 +660,7 @@
   function reset(area) {
     const fresh = empty();
     if (!area) store = fresh;
-    else if (area === "ties") { store.ties = {}; store.tieFields = {}; store.tiesAdded = []; store.tiesRemoved = []; }
+    else if (area === "ties") { store.ties = {}; store.tieCases = {}; store.tieFields = {}; store.tiesAdded = []; store.tiesRemoved = []; }
     else if (area === "design") store.design = {};
     else if (area === "anchors") { store.anchors = {}; store.anchorsAdded = []; store.anchorsRemoved = []; }
     else if (area === "boltSkus") { store.boltSkus = {}; store.boltSkusAdded = []; store.boltSkusRemoved = []; }
@@ -592,6 +691,10 @@
         if (!Object.prototype.hasOwnProperty.call(src.tieFields, now)) src.tieFields[now] = src.tieFields[was];
         delete src.tieFields[was];
       }
+      if (src.tieCases && Object.prototype.hasOwnProperty.call(src.tieCases, was)) {
+        if (!Object.prototype.hasOwnProperty.call(src.tieCases, now)) src.tieCases[now] = src.tieCases[was];
+        delete src.tieCases[was];
+      }
       if (Array.isArray(src.tiesRemoved)) {
         src.tiesRemoved = src.tiesRemoved.map(n => (n === was ? now : n));
       }
@@ -606,9 +709,24 @@
     if (value && typeof value === "object") {
       const src = renameLegacyTies(value);
       const ties = catalogueTies();
+      // Single capacities survive only for a tie that still has one (the
+      // shear tie). Older stores held one capacity per EDC tie under the
+      // min(inner, outer) rule; the tie table replaced that, so those are
+      // dropped rather than guessed into a table column.
       Object.keys(src.ties || {}).forEach(name => {
         const n = finite(src.ties[name]);
-        if (ties.some(t => t.name === name) && n !== null && n >= 0) fresh.ties[name] = n;
+        if (ties.some(t => t.name === name && t.catalogue_kN !== undefined) && n !== null && n > 0) fresh.ties[name] = n;
+      });
+      Object.keys(src.tieCases || {}).forEach(name => {
+        const row = ties.find(t => t.name === name && t.cases);
+        const o = src.tieCases[name];
+        if (!row || !o || typeof o !== "object") return;
+        const out = {};
+        CASES.forEach(key => {
+          const n = finite(o[key]);
+          if (n !== null && n > 0 && n <= 1000 && n !== Number(row.cases[key])) out[key] = n;
+        });
+        if (Object.keys(out).length) fresh.tieCases[name] = out;
       });
       (Array.isArray(src.tiesRemoved) ? src.tiesRemoved : []).forEach(name => {
         if (ties.some(t => t.name === name)) fresh.tiesRemoved.push(String(name));
@@ -623,7 +741,7 @@
           nominal_mm: finite(row.nominal_mm) ?? actual,
           width_mm: finite(row.width_mm) ?? 21,
           thickness_mm: finite(row.thickness_mm) ?? 1.2,
-          capacity_kN: finite(row.capacity_kN) ?? OUTER_DEFAULT_KN
+          cases: cleanCases(row.cases, defaultAddedCases())
         });
       });
       Object.keys(src.tieFields || {}).forEach(name => {
@@ -699,7 +817,8 @@
 
   windpost.designData = Object.freeze({
     VERSION, STORAGE_KEY, BOLT_FAMILIES, ANCHOR_FAMILIES,
-    tieRows, tieCapacity, setTieCapacity, innerTieName, levelCapacity, familyCapacity,
+    CASES, caseKey, caseLabel,
+    tieRows, tieCase, setTieCase, tieCapacity, setTieCapacity, innerTieName, levelCapacity, familyCapacity,
     designSpec, designValues, setDesign,
     outerTieSizes, setTieField, addTie, removeTie,
     anchors, setAnchor, addAnchor, removeAnchor,

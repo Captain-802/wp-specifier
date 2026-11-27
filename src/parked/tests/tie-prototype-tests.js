@@ -25,7 +25,7 @@ context.window.window = context.window;
 ));
 
 const W = context.window.Windpost;
-const profile = W.tieProfiles.get("EDC25-100");
+const profile = W.tieProfiles.get("EDC25-100-WP");
 const geometry = W.tiePrototypeGeometry.build(profile);
 let passed = 0;
 
@@ -119,7 +119,7 @@ check("prototype outline is finite and retains the rounded 21 mm leading end", (
 check("CAD drawing contains plan and true side elevation without holes", () => {
   const drawing = W.tiePrototypeDrawing.draw(profile, { mode: "hatch" });
   assert(drawing.svg.startsWith("<svg"));
-  assert(drawing.svg.includes("EDC25-100"));
+  assert(drawing.svg.includes("EDC25-100-WP"));
   assert(drawing.svg.includes(">108</text>"));
   assert(drawing.svg.includes(">21</text>"));
   assert(drawing.svg.includes(">1.2</text>"));
@@ -270,7 +270,7 @@ check("wall setup uses the confirmed external-to-internal datum", () => {
   assert.strictEqual(wall.connection.innerLeafEmbedment_mm, 90);
   assert.strictEqual(wall.connection.cavityProjection_mm, 35);
   assert.strictEqual(wall.connection.cavityGap_mm, 65);
-  assert.strictEqual(wall.connection.edcTie.name, "EDC25-150");
+  assert.strictEqual(wall.connection.edcTie.name, "EDC25-150-WP");
   assert.strictEqual(
     wall.connection.edcTie.engagementNotchLength_mm,
     7.6
@@ -359,7 +359,7 @@ check("dimensioned wall plan shows all three zones and total thickness", () => {
   assert(drawing.svg.includes(">302.5</text>"));
   assert(drawing.svg.includes("EXTERNAL FACE DATUM"));
   assert(drawing.svg.includes("LP 125x70x4"));
-  assert(drawing.svg.includes("EDC25-150"));
+  assert(drawing.svg.includes("EDC25-150-WP"));
   assert(drawing.svg.includes("240 × 21 × 1.2 SHEAR TIE"));
   assert(drawing.svg.includes('class="windpost"'));
   assert(drawing.svg.includes('class="shear-tie"'));

@@ -36,7 +36,7 @@
   const edcProfiles = lengths.map(([nominal, overall]) =>
     Object.freeze({
       ...common,
-      name: `EDC25-${nominal}`,
+      name: `EDC25-${nominal}-WP`,
       nominalLength_mm: nominal,
       overallLength_mm: overall,
       thickness_mm: nominal >= 325 ? 1.5 : common.thickness_mm
@@ -61,8 +61,12 @@
   });
   const profiles = Object.freeze([...edcProfiles, shearTie]);
 
+  // Ties carry the owner's "-WP" names (27 Nov 2026); an old name without
+  // the suffix still finds its profile.
   function get(name) {
-    return profiles.find(profile => profile.name === name) ||
+    const text = String(name || "");
+    const wp = /^EDC25-\d+$/.test(text) ? `${text}-WP` : text;
+    return profiles.find(profile => profile.name === text || profile.name === wp) ||
       (/^SHEAR TIE/i.test(String(name || "")) ? shearTie : profiles[0]);
   }
 

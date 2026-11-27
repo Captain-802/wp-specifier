@@ -8,25 +8,25 @@
   // generated file is ever missing, so the calculator still works standalone.
   const P = (windpost.parameters && windpost.parameters.tie) || {};
   const names = () => windpost.config || {};
-  const uTieName = () => names().U_TIE_NAME || "EDC25-U tie";
+  const uTieName = () => names().U_TIE_NAME || "EDC25-U Tie-WP";
   const shearTieName = () => names().SHEAR_TIE_NAME || "Shear tie";
 
   // Each outer tie carries its own catalogue name, nominal designation length,
   // and actual manufactured length (from the EDC drawings). Selection works off
   // the actual length, so the tie name is whatever the workbook says.
   const FALLBACK_TIE_LIST = [
-    { name: "EDC25-100", nominal_mm: 100, actual_mm: 108 },
-    { name: "EDC25-125", nominal_mm: 125, actual_mm: 133 },
-    { name: "EDC25-150", nominal_mm: 150, actual_mm: 158 },
-    { name: "EDC25-175", nominal_mm: 175, actual_mm: 183 },
-    { name: "EDC25-200", nominal_mm: 200, actual_mm: 208 },
-    { name: "EDC25-225", nominal_mm: 225, actual_mm: 233 },
-    { name: "EDC25-250", nominal_mm: 250, actual_mm: 258 },
-    { name: "EDC25-275", nominal_mm: 275, actual_mm: 283 },
-    { name: "EDC25-300", nominal_mm: 300, actual_mm: 308 },
-    { name: "EDC25-325", nominal_mm: 325, actual_mm: 333 },
-    { name: "EDC25-350", nominal_mm: 350, actual_mm: 358 },
-    { name: "EDC25-375", nominal_mm: 375, actual_mm: 383 }
+    { name: "EDC25-100-WP", nominal_mm: 100, actual_mm: 108 },
+    { name: "EDC25-125-WP", nominal_mm: 125, actual_mm: 133 },
+    { name: "EDC25-150-WP", nominal_mm: 150, actual_mm: 158 },
+    { name: "EDC25-175-WP", nominal_mm: 175, actual_mm: 183 },
+    { name: "EDC25-200-WP", nominal_mm: 200, actual_mm: 208 },
+    { name: "EDC25-225-WP", nominal_mm: 225, actual_mm: 233 },
+    { name: "EDC25-250-WP", nominal_mm: 250, actual_mm: 258 },
+    { name: "EDC25-275-WP", nominal_mm: 275, actual_mm: 283 },
+    { name: "EDC25-300-WP", nominal_mm: 300, actual_mm: 308 },
+    { name: "EDC25-325-WP", nominal_mm: 325, actual_mm: 333 },
+    { name: "EDC25-350-WP", nominal_mm: 350, actual_mm: 358 },
+    { name: "EDC25-375-WP", nominal_mm: 375, actual_mm: 383 }
   ];
 
   // Ordered smallest-first by actual length so the first match is the shortest
@@ -54,14 +54,14 @@
       .sort((a, b) => a.actual_mm - b.actual_mm);
   }
 
-  // Candidates for the OUTER leaf. The EDC25-U tie is checked FIRST (owner,
+  // Candidates for the OUTER leaf. The EDC25-U Tie-WP is checked FIRST (owner,
   // 22 Oct 2026): it is an EDC25 product like the rest, and being shorter than
   // the shortest EDC it reaches in a tight cavity without driving as far into
   // the outer leaf. The EDC sizes follow, shortest first.
   //
-  // Where the U tie reaches, a U post keeps the same level capacity either way
-  // (its inner tie is the U tie, and the weaker of the two governs), while an
-  // L or DU post gives up the EDC's higher figure for it.
+  // The tie chosen here picks the row of the owner's tie table, which sets
+  // the level capacity (see design-data-engine.levelCapacity). In that table
+  // the EDC25-U Tie-WP carries the same figures as EDC25-100-WP ... 225-WP.
   function outerCandidates(W) {
     const edc = tieList().map((t) => ({ ...t, preference: 1 }));
     const uLen = Number(W.uTieActualLength_mm);

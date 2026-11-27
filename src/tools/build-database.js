@@ -5,11 +5,12 @@
 //   node tools/build-database.js
 //
 // Reads the workbook, validates every value, computes section properties from
-// geometry, and rewrites four generated files:
+// geometry, and rewrites five generated files:
 //   js/data/standard-section-heights.js
 //   js/data/u-section-database.js
 //   js/data/l-section-database.js
 //   js/data/windpost-parameters.js
+//   js/data/tie-capacities.js        (Tie_Capacity sheet)
 //
 // If ANY value fails validation, nothing is written and the problems are
 // listed, so a bad spreadsheet edit can never silently break the calculator.
@@ -124,6 +125,50 @@ function buildTies(rows) {
   });
   if (!out.length) fail(`Ties: no valid ties found.`);
   out.sort((a, b) => a.actual_mm - b.actual_mm);
+  return out;
+}
+
+// --- Parse + validate the tie capacity table --------------------------------
+// Capacity of one tie LEVEL (kN) for each outer tie by post family and case
+// (owner's table, 27 Nov 2026). Every tie on the Ties sheet needs a row, and
+// the EDC25-U Tie-WP a row of its own; blank = not applicable.
+const TIE_CASES = ["U_SS", "U_Cant", "U_Point", "L_SS", "L_Cant", "L_Point", "DU_SS", "DU_Cant", "DU_Point"];
+const U_TIE_NAME = "EDC25-U Tie-WP";
+
+function buildTieCapacities(rows, ties, constants) {
+  const out = [];
+  const seen = new Set();
+  rows.forEach((row, i) => {
+    const line = `Tie_Capacity row ${i + 2}`;
+    const name = String(row.tie === undefined ? "" : row.tie).trim();
+    if (!name) { fail(`${line}: missing tie name.`); return; }
+    if (seen.has(name)) { fail(`${line}: duplicate tie "${name}".`); return; }
+    seen.add(name);
+    const listed = ties.find((t) => t.name === name);
+    const actual = num(row.actual_mm);
+    const nominal = num(row.nominal_mm);
+    if (name === U_TIE_NAME) {
+      if (Number.isFinite(constants.u_tie_actual_length_mm) && actual !== constants.u_tie_actual_length_mm) {
+        fail(`${line} (${name}): actual_mm ${row.actual_mm} differs from the Constants u_tie_actual_length_mm ${constants.u_tie_actual_length_mm}.`);
+      }
+    } else if (!listed) {
+      fail(`${line}: "${name}" is not a tie on the Ties sheet (or the ${U_TIE_NAME}).`);
+      return;
+    } else if (actual !== listed.actual_mm || nominal !== listed.nominal_mm) {
+      fail(`${line} (${name}): nominal/actual ${row.nominal_mm}/${row.actual_mm} differ from the Ties sheet ${listed.nominal_mm}/${listed.actual_mm}.`);
+    }
+    const cases = {};
+    TIE_CASES.forEach((key) => {
+      const raw = row[key];
+      if (raw === "" || raw === null || raw === undefined) { cases[key] = null; return; }
+      const v = num(raw);
+      if (!Number.isFinite(v) || v <= 0) { fail(`${line} (${name}): ${key} must be a positive number or blank (got "${raw}").`); return; }
+      cases[key] = v;
+    });
+    out.push({ name, nominal_mm: Number.isFinite(nominal) ? nominal : null, actual_mm: actual, cases });
+  });
+  ties.forEach((t) => { if (!seen.has(t.name)) fail(`Tie_Capacity: no row for the tie "${t.name}".`); });
+  if (!seen.has(U_TIE_NAME)) fail(`Tie_Capacity: no row for the ${U_TIE_NAME}.`);
   return out;
 }
 
@@ -270,6 +315,30 @@ ${tieList}
 `;
 }
 
+function emitTieCapacities(rows) {
+  const value = (v) => (v === null ? "null" : String(v));
+  const lines = rows.map((r) =>
+    `    ${JSON.stringify(r.name)}: Object.freeze({ nominal_mm: ${value(r.nominal_mm)}, actual_mm: ${r.actual_mm}, ` +
+    TIE_CASES.map((k) => `${k}: ${value(r.cases[k])}`).join(", ") + " })"
+  ).join(",\n");
+  return `${HEADER("the tie capacities")}// Capacity of one tie LEVEL (kN) for each outer tie by post family and case:
+// SS = simply supported, Cant = cantilever UDL, Point = cantilever top point
+// load (a high value means the ties do not govern); null = not applicable.
+(function initialiseTieCapacities(global) {
+  "use strict";
+
+  const windpost = global.Windpost = global.Windpost || {};
+
+  windpost.tieCapacities = Object.freeze({
+    cases: Object.freeze(${JSON.stringify(TIE_CASES)}),
+    rows: Object.freeze({
+${lines}
+    })
+  });
+})(typeof window !== "undefined" ? window : globalThis);
+`;
+}
+
 // --- Run --------------------------------------------------------------------
 if (!fs.existsSync(workbookPath)) {
   console.error(`ERROR: workbook not found at ${workbookPath}`);
@@ -283,6 +352,7 @@ const lSections = buildSections(readSheet(wb, "L_Sections"), "L", "L_Sections");
 const heights = numberList(readSheet(wb, "Heights"), "standard_height_mm", "Heights");
 const ties = buildTies(readSheet(wb, "Ties"));
 const constants = buildConstants(readSheet(wb, "Constants"));
+const tieCapacities = buildTieCapacities(readSheet(wb, "Tie_Capacity"), ties, constants);
 
 if (errors.length) {
   console.error(`\nDatabase NOT updated — ${errors.length} problem(s) found in windpost-database.xlsx:\n`);
@@ -295,7 +365,8 @@ const writes = [
   ["js/data/standard-section-heights.js", emitHeights(heights)],
   ["js/data/u-section-database.js", emitUDatabase(uSections)],
   ["js/data/l-section-database.js", emitLDatabase(lSections)],
-  ["js/data/windpost-parameters.js", emitParameters(constants, ties)]
+  ["js/data/windpost-parameters.js", emitParameters(constants, ties)],
+  ["js/data/tie-capacities.js", emitTieCapacities(tieCapacities)]
 ];
 for (const [rel, content] of writes) {
   fs.writeFileSync(path.join(root, rel), content, "utf8");

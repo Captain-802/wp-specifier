@@ -13,6 +13,7 @@ globalThis.window = globalThis;
 const root = path.resolve(__dirname, "..");
 [
   "js/data/windpost-parameters.js",
+  "js/data/tie-capacities.js",
   "js/config.js",
   "js/engines/fold-width-engine.js",
   "js/data/l-section-database.js",

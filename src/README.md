@@ -52,14 +52,22 @@ Flexural capacity, deflection capacity and tie capacity are each worked out;
 the lowest governs. **The governing value is then rounded down to 2 decimal
 places, and that is the final figure** — it is never rounded up.
 
-A level's tie capacity depends on the family:
+A level's tie capacity is the cell of the owner's tie table
+(`windpost-database.xlsx`, sheet `Tie_Capacity` → `js/data/tie-capacities.js`)
+for the selected outer tie, in the column of the post and case:
 
-| Post | Ties per level | Level capacity |
+| Outer tie | U SS | U Cant | U Point | L SS | L Cant | L Point | DU SS |
+|---|---|---|---|---|---|---|---|
+| EDC25-U Tie-WP, EDC25-100-WP … 225-WP | 1.713 | 1.713 | 100 | 2.42667 | 2.427 | 100 | 3.427 |
+| EDC25-250-WP … 375-WP | 1.713 | 1.713 | 100 | 1.713 | 1.713 | 100 | 3.427 |
+
+| Post | Ties per level (supply) | Level capacity |
 |---|---|---|
-| U | 1 inner + 1 outer | the weaker of the two |
-| L | 1 inner + 1 outer | the weaker of the two |
-| I | inner (shear) tie only | the inner tie |
-| DU | 2 inner + 2 outer | `2 × outer + 2 × inner` |
+| U, L | 1 inner + 1 outer | the table cell |
+| DU | 2 inner + 2 outer | the table cell (3.427 counts both ties per face) |
+| I | inner (shear) tie only | the shear tie, `2.25 kN` |
+
+A top point load is not carried by the ties, hence 100 (never governs).
 
 ## Design defaults
 
@@ -69,8 +77,8 @@ A level's tie capacity depends on the family:
 | Initial elastic modulus | `200 kN/mm²` |
 | Secant-model proof strength | `210 N/mm²` |
 | Ramberg–Osgood exponent | `7` |
-| U-post and DU-post tie strength | `1.713 kN/tie` |
-| L-post and I-post tie strength | `2.25 kN/tie` |
+| Tie capacity per level | the tie table (above) |
+| I-post level (shear tie) | `2.25 kN` |
 | First tie spacing | `225 mm` |
 | Standard tie spacing | `225 mm c/c` |
 | Parapet free-top tie clearance | `50 mm` |
@@ -80,20 +88,18 @@ Every one of these is editable in the Design constants panel.
 
 ## Tie rules
 
-- U/DU inner-leaf tie: the `EDC25-U tie`, `84 mm` actual with `65.23 mm`
+- U/DU inner-leaf tie: the `EDC25-U Tie-WP`, `84 mm` actual with `65.23 mm`
   embedment into the inner leaf; the post is held `6 mm` clear of the inner
   leaf.
 - L/I inner-leaf tie: the shear tie.
-- Outer-leaf tie: the **`EDC25-U tie` is checked first** — it is an EDC25
+- Outer-leaf tie: the **`EDC25-U Tie-WP` is checked first** — it is an EDC25
   product like the rest and, being the shortest, it is the one that reaches in
-  a tight cavity. The `EDC25-100` to `EDC25-375` sizes follow, shortest that
+  a tight cavity. The `EDC25-100-WP` to `EDC25-375-WP` sizes follow, shortest that
   reaches. It is one product with one name, so the tie table lists it once,
   under **Either leaf**.
 
-  What that costs: a U post is unaffected (its inner tie is the U tie, and the
-  weaker of the two governs, so the level stays at `1.713 kN` either way). An
-  L post drops from `2.250` to `1.713 kN` per level and a DU from `7.926` to
-  `6.852 kN` on the walls where the U tie reaches.
+  In the tie table the EDC25-U Tie-WP carries the same figures as EDC25-100 …
+  225, so taking it costs no capacity.
 - Minimum outer-leaf embedment: `50 mm`. Minimum clear gap to the outer leaf:
   `15 mm`.
 
@@ -102,7 +108,7 @@ Every one of these is editable in the Design constants panel.
   or less — the tightest band the 15 mm minimum allows. Beyond that it cannot
   reach and an EDC size is used.
 - Tie geometry from the EDC drawings: actual length = nominal + `8 mm`
-  (`EDC25-125` is 133 mm overall). The windpost slot consumes the `7.6 mm`
+  (`EDC25-125-WP` is 133 mm overall). The windpost slot consumes the `7.6 mm`
   notch plus the `11.17 mm` tail beyond it (`18.77 mm`), so the length
   available from the post face is `nominal + 8 − 18.77 = nominal − 10.77`.
 - L and I posts are embedded `90 mm` into the inner leaf.

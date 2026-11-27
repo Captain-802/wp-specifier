@@ -39,14 +39,15 @@ Pick a windpost and its ties:
 - **Post families** — U, L, DU (two channels welded web to web) and I (flat
   plate in the inner leaf). DU and I are simply supported only.
 - **Three ways to design** — enter the required ULS load and let it choose the
-  first section that carries it; calculate a catalogue section you choose; or
+  lightest section that fits the wall and carries it (by post weight; equal
+  weights keep the catalogue order); calculate a catalogue section you choose; or
   enter a **custom section** by its geometry (a, b, t and the inner fold
   radius) and have the properties worked out.
 - **Exact heights** — any project height, no table rounding.
 - **Wall build-up** — inner leaf, cavity and outer leaf verify the post fits
   and select the outer-leaf tie.
-- **Ties** — inner-leaf tie by family (`EDC25-U tie` for U/DU, shear tie for
-  L/I) and, for the outer leaf, the `EDC25-U tie` first — it is the shortest
+- **Ties** — inner-leaf tie by family (`EDC25-U Tie-WP` for U/DU, shear tie for
+  L/I) and, for the outer leaf, the `EDC25-U Tie-WP` first — it is the shortest
   EDC25 product, so it is the one that reaches in a tight cavity — then the
   EDC sizes, shortest that reaches without burying itself past the back of the
   leaf. It is one product serving either leaf, so the tie table lists it once,
@@ -66,18 +67,29 @@ Step 6 opens the workbook's editable figures in the page:
 - **Design constants** — allowable stress, E, secant fy and exponent, tie
   spacings, the 10 mm deflection cap, and the wall geometry: clear gap to the
   inner leaf, L-post embedment, minimum gap to the outer leaf (**15 mm**),
-  minimum outer embedment, the tie slot lengths and the `EDC25-U tie`'s length
+  minimum outer embedment, the tie slot lengths and the `EDC25-U Tie-WP`'s length
   and embedment. The U tie's length is this one figure: edit it here or in the
   tie table, it is the same value.
-- **Ties** — a capacity for every tie, and the outer tie sizes themselves can
-  be added, removed or re-measured. Actual length drives selection.
+- **Ties** — the tie table: for every outer tie, the capacity of one tie
+  level by post and case (U / L / DU × simply supported / cantilever UDL /
+  cantilever top point load). The outer tie sizes themselves can be added,
+  removed or re-measured; actual length drives selection.
 
-A tie level is as strong as its weaker tie, except a DU, which carries two
-inner and two outer ties and adds them. The `EDC25-U tie` is checked first
-for the outer leaf and is taken wherever the clear gap is 15.23 mm or less;
-past that it cannot reach and an EDC size is used. A U post keeps the same
-level capacity either way, while an L or DU post carries less on the walls
-where the U tie is used. Edits are highlighted, kept in the
+The outer tie the wall selects picks the row of the tie table, the post and
+case pick the column, and that cell is the capacity of one tie level:
+
+| Outer tie | U SS / Cant | L SS | L Cant | DU SS | any Point |
+|---|---|---|---|---|---|
+| EDC25-U Tie-WP, EDC25-100-WP … 225-WP | 1.713 | 2.42667 | 2.427 | 3.427 | 100 |
+| EDC25-250-WP … 375-WP | 1.713 | 1.713 | 1.713 | 3.427 | 100 |
+
+A shorter tie carries more on an L post. A DU's two ties on each face are
+inside its 3.427. A top point load is not carried by the ties, so its column
+holds a high figure that never governs. An I post has no outer tie and takes
+the shear tie's 2.25. The table lives in `src/windpost-database.xlsx`
+(sheet `Tie_Capacity`). The `EDC25-U Tie-WP` is checked first for the outer
+leaf and is taken wherever the clear gap is 15.23 mm or less; past that it
+cannot reach and an EDC size is used. Edits are highlighted, kept in the
 browser, saved inside the project JSON and printed on the calculation record;
 *Reset* returns to the catalogue.
 

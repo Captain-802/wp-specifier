@@ -31,25 +31,30 @@
     return { ...DESIGN_DEFAULTS, ...(data ? data.designValues() : {}) };
   }
 
-  // Tie strength per level: the weaker of the inner tie and the outer tie
-  // the wall selected, each with its own editable capacity; the catalogue
-  // family figure when the design-data engine is not loaded.
-  // Capacity of one scheduled tie LEVEL. A level is only as strong as its
-  // weaker tie, times however many ties the family carries at that level —
-  // a DU is tied through both channels, so its level is worth several ties.
-  function tieStrengthFor(type, wall) {
+  // Capacity of one scheduled tie LEVEL, from the owner's tie table: the cell
+  // for the outer tie the wall selected, in the column of the post and case
+  // (U / L / DU x simply supported / cantilever UDL / cantilever point load).
+  // The figure is the whole level - a DU's two ties on each face are inside
+  // its 3.427 - so nothing multiplies it. An I post takes the shear tie.
+  // Edits come through the design-data engine; without it the generated
+  // table is read directly.
+  function tieStrengthFor(type, wall, supportCondition, loadType) {
     const data = windpost.designData;
-    const perTie = data
-      ? data.levelCapacity(type, wall && wall.innerTie, wall && wall.outerTie)
-      : windpost.config.DEFAULT_TIE_STRENGTH_KN[type];
-    const perLevel = (windpost.config.TIES_PER_LEVEL || {})[type] || 1;
-    return perTie * perLevel;
+    const outerTie = wall && wall.outerTie;
+    if (data) return data.levelCapacity(type, outerTie, supportCondition, loadType);
+    const table = windpost.tieCapacities;
+    if (type !== "I" && table && table.rows && table.rows[outerTie]) {
+      const support = supportCondition === "cantilever" ? (loadType === "tipPointLoad" ? "Point" : "Cant") : "SS";
+      const value = Number(table.rows[outerTie][`${type}_${support}`]);
+      if (Number.isFinite(value) && value > 0) return value;
+    }
+    return windpost.config.DEFAULT_TIE_STRENGTH_KN[type];
   }
 
-  function sharedCalculationInputs(type, wall) {
+  function sharedCalculationInputs(type, wall, supportCondition, loadType) {
     return {
       ...currentDesignDefaults(),
-      tieStrength: tieStrengthFor(type, wall)
+      tieStrength: tieStrengthFor(type, wall, supportCondition, loadType)
     };
   }
 
@@ -76,12 +81,21 @@
     };
   }
 
+  // Mass of one metre of post, exactly as the weight figures report it: the
+  // fold blank (fold-width engine, workbook line) x t x density. Automatic
+  // mode ranks the suitable sections by it.
+  function weightPerMetre_kg(section) {
+    const fold = windpost.foldWidth;
+    if (!fold) throw new Error("The fold-width engine must be loaded before the automatic selection engine runs.");
+    return fold.compute(section) * Number(section.t_mm) * 1e-6 * windpost.config.POST_DENSITY_KG_PER_M3;
+  }
+
   function evaluateSection(section, options) {
     const properties = getSectionProperties(section);
     // the wall first: the outer tie it selects sets the level capacity
     const wall = calculateWallAndTie(section, options.wall);
     const calculation = getCalculatedDesignValues({
-      ...sharedCalculationInputs(options.type, wall),
+      ...sharedCalculationInputs(options.type, wall, options.supportCondition, options.loadType),
       length: options.length_mm,
       ixx: properties.ixx_mm4,
       zxx: properties.zxx_mm3,
@@ -102,11 +116,14 @@
       : 0;
     const capacityAdequate = !hasRequiredLoad || finalCapacity + 1e-9 >= requiredLoad;
 
+    const weight = windpost.foldWidth ? weightPerMetre_kg(section) : null;
+
     return {
       section,
       properties,
       calculation,
       wall,
+      weightPerMetre_kg: Number.isFinite(weight) ? weight : null,
       finalCapacity_kN: finalCapacity,
       requiredLoad_kN: hasRequiredLoad ? requiredLoad : null,
       capacityAdequate,
@@ -242,8 +259,15 @@
     }
 
     const evaluations = sections.map((section) => evaluateSection(section, normalized));
-    const selectedIndex = evaluations.findIndex((item) => item.suitable);
-    if (selectedIndex < 0) {
+    // Every section that fits the wall and carries the load, lightest first
+    // (owner, 27 Nov 2026). Equal weights keep the catalogue order, so the
+    // shallower section wins a tie.
+    const ranked = evaluations
+      .map((item, index) => ({ item, index, kg: weightPerMetre_kg(item.section) }))
+      .filter(({ item }) => item.suitable)
+      .sort((x, y) => (Math.abs(x.kg - y.kg) > 1e-9 ? x.kg - y.kg : x.index - y.index))
+      .map(({ item }) => item);
+    if (!ranked.length) {
       const wallSuitable = evaluations.filter((item) => item.wall.suitable);
       const message = wallSuitable.length
         ? "No standard section reaches the required final capacity at this height."
@@ -251,12 +275,13 @@
       return createFailure(message, evaluations);
     }
 
-    const selected = evaluations[selectedIndex];
-    const alternatives = evaluations.slice(selectedIndex + 1).filter((item) => item.suitable).slice(0, 3);
+    const selected = ranked[0];
+    const alternatives = ranked.slice(1, 4);
     return {
       valid: true,
       mode: "automatic",
-      message: "A suitable standard windpost has been selected.",
+      selectionRule: "lightest",
+      message: "The lightest suitable standard windpost has been selected.",
       selected,
       alternatives,
       evaluations,
@@ -274,6 +299,7 @@
   windpost.automaticSelectionEngine = Object.freeze({
     DESIGN_DEFAULTS, buildCustomSection,
     currentDesignDefaults,
+    weightPerMetre_kg,
     tieStrengthFor,
     calculateDemandActions,
     evaluateSection,

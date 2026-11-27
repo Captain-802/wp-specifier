@@ -27,42 +27,60 @@
     let active = "design";  // open on the constants, the most-edited table
     let notice = "";
 
+    // The owner's tie table: one row per outer tie, the capacity of one tie
+    // LEVEL (kN) per post and case. DU is simply supported only, so its
+    // cantilever columns are not shown.
     function tiesPanel() {
       const rows = data.tieRows();
+      const cases = data.CASES.filter(k => k !== "DU_Cant" && k !== "DU_Point");
+      const caseHead = k => {
+        const [family, support] = k.split("_");
+        return `${family}<br><small>${support === "SS" ? "SS" : support === "Cant" ? "Cant UDL" : "Point"}</small>`;
+      };
       const geo = (t, key, step) => `<td class="num"><input type="number" step="${step}" min="0" value="${escape(t[key])}" data-area="ties" data-field="${key}" data-key="${escape(t.name)}" aria-label="${escape(t.label)} ${key}"></td>`;
+      const caseCell = (t, k) => {
+        const was = t.catalogue && t.catalogue.cases ? t.catalogue.cases[k] : null;
+        const changed = !t.added && Number.isFinite(Number(t.cases[k])) && Number(t.cases[k]) !== Number(was);
+        return `<td class="num${changed ? " dd-cell-edited" : ""}"><input type="number" step="0.001" min="0" value="${t.cases[k] == null ? "" : escape(t.cases[k])}" data-area="ties" data-field="case" data-case="${k}" data-key="${escape(t.name)}" aria-label="${escape(t.label)} ${escape(data.caseLabel(k))} kN per level"${changed ? ` title="catalogue ${was == null ? "blank" : escape(was)}"` : ""}></td>`;
+      };
       const line = t => `<tr class="${t.edited ? "is-edited" : ""}">
         <td class="dd-name">${escape(t.label)}${t.added ? ' <b class="badge is-edited">added</b>' : ""}</td>
-        <td>${escape(t.posts)}</td>
-        <td class="num">${t.nominal_mm == null ? "&mdash;" : `<input type="number" step="1" min="0" value="${escape(t.nominal_mm)}" data-area="ties" data-field="nominal_mm" data-key="${escape(t.name)}" aria-label="${escape(t.label)} nominal">`}</td>
+        <td class="num">${t.kind === "both" ? escape(t.nominal_mm ?? "") : `<input type="number" step="1" min="0" value="${escape(t.nominal_mm)}" data-area="ties" data-field="nominal_mm" data-key="${escape(t.name)}" aria-label="${escape(t.label)} nominal">`}</td>
         ${geo(t, "actual_mm", "0.01")}
         ${geo(t, "width_mm", "0.1")}
         ${geo(t, "thickness_mm", "0.01")}
-        <td class="num"><input type="number" step="0.001" min="0" value="${num(t.capacity_kN, 3)}" data-area="ties" data-field="capacity_kN" data-key="${escape(t.name)}" aria-label="${escape(t.label)} capacity kN"></td>
-        <td class="num dd-catalogue">${num(t.catalogue_kN, 3)}</td>
+        ${cases.map(k => caseCell(t, k)).join("")}
         <td>${t.kind === "outer"
           ? `<button type="button" class="dd-remove" data-action="remove-tie" data-key="${escape(t.name)}" aria-label="Remove ${escape(t.label)}">Remove</button>`
           : ""}</td>
       </tr>`;
-      return `<div class="dd-table-wrap"><table class="dd-table">
-        <thead><tr><th>Tie</th><th>Used by</th><th>Nominal (mm)</th><th>Actual length (mm)</th><th>Width (mm)</th><th>Thk (mm)</th><th>Capacity (kN)</th><th>Catalogue (kN)</th><th></th></tr></thead>
-        <tbody><tr class="dd-group"><td colspan="9">Outer-leaf ties</td></tr>
+      const shear = rows.filter(t => t.kind === "inner").map(t => `<tr class="${t.edited ? "is-edited" : ""}">
+        <td class="dd-name">${escape(t.label)}</td>
+        <td class="num">&mdash;</td>
+        ${geo(t, "actual_mm", "0.01")}
+        ${geo(t, "width_mm", "0.1")}
+        ${geo(t, "thickness_mm", "0.01")}
+        <td class="num"><input type="number" step="0.001" min="0" value="${num(t.capacity_kN, 3)}" data-area="ties" data-field="capacity_kN" data-key="${escape(t.name)}" aria-label="${escape(t.label)} I post level capacity kN"></td>
+        <td colspan="${cases.length}">I post level (no outer tie); catalogue ${num(t.catalogue_kN, 3)} kN. Also the L post's inner tie.</td>
+      </tr>`).join("");
+      const width = 5 + cases.length + 1;
+      return `<div class="dd-table-wrap"><table class="dd-table dd-tie-table">
+        <thead><tr><th>Tie</th><th>Nominal (mm)</th><th>Actual (mm)</th><th>Width (mm)</th><th>Thk (mm)</th>${cases.map(k => `<th class="num">${caseHead(k)}</th>`).join("")}<th></th></tr></thead>
+        <tbody><tr class="dd-group"><td colspan="${width}">Outer-leaf ties &mdash; capacity of one tie level (kN)</td></tr>
+        ${rows.filter(t => t.kind === "both").map(line).join("")}
         ${rows.filter(t => t.kind === "outer").map(line).join("")}
         <tr class="dd-add" data-form="tie">
-          <td class="dd-name"><input type="text" data-add="name" placeholder="EDC25-400" aria-label="New tie name"></td>
-          <td>U, L, DU</td>
+          <td class="dd-name"><input type="text" data-add="name" placeholder="EDC25-400-WP" aria-label="New tie name"></td>
           <td class="num"><input type="number" step="1" min="0" data-add="nominal_mm" placeholder="400" aria-label="New tie nominal"></td>
           <td class="num"><input type="number" step="0.01" min="0" data-add="actual_mm" placeholder="408" aria-label="New tie actual length"></td>
           <td class="num"><input type="number" step="0.1" min="0" data-add="width_mm" placeholder="21" aria-label="New tie width"></td>
           <td class="num"><input type="number" step="0.01" min="0" data-add="thickness_mm" placeholder="1.5" aria-label="New tie thickness"></td>
-          <td class="num"><input type="number" step="0.001" min="0" data-add="capacity_kN" placeholder="2.25" aria-label="New tie capacity"></td>
-          <td></td>
+          <td colspan="${cases.length}"><small>A new tie starts with the longest tie's figures; edit them in its row.</small></td>
           <td><button type="button" class="secondary-button" data-action="add-tie">Add tie</button></td>
         </tr>
-        <tr class="dd-group"><td colspan="9">Either leaf</td></tr>
-        ${rows.filter(t => t.kind === "both").map(line).join("")}
-        <tr class="dd-group"><td colspan="9">Inner-leaf ties</td></tr>
-        ${rows.filter(t => t.kind === "inner").map(line).join("")}</tbody></table></div>
-        <p class="dd-note">Outer tie sizes can be added, removed or re-measured; the selector picks the shortest tie whose actual length reaches the outer leaf, so <strong>actual length</strong> drives selection. The EDC25-U tie ties a U or DU post back to the inner leaf and is also the <strong>first candidate for the outer leaf</strong>: being the shortest EDC25 product it is the one that reaches in a tight cavity, and the EDC sizes follow. Its length is the design constant, so editing it here or there is the same figure. On an L or DU post it carries less than an EDC, so a wall tight enough to take it has a lower level capacity. A tie level is only as strong as its weaker tie: level capacity = min(inner tie, outer tie). A DU level carries two inner and two outer ties and adds them: 2 &times; outer + 2 &times; inner. Catalogue: U 1.713 kN (the U tie governs), L / I 2.250 kN, DU 7.926 kN per level.</p>`;
+        <tr class="dd-group"><td colspan="${width}">Inner-leaf tie</td></tr>
+        ${shear}</tbody></table></div>
+        <p class="dd-note">The outer tie the wall selects picks the <strong>row</strong>; the post and case pick the <strong>column</strong>; that cell is the capacity of one tie level, and the tie capacity is levels &times; that figure. SS = simply supported, Cant UDL = cantilever with a uniform load, Point = cantilever with a top point load, which the ties do not carry (hence the high figure). A DU's two ties on each face are inside its figure. The selector picks the shortest tie whose <strong>actual length</strong> reaches the outer leaf, trying the EDC25-U Tie-WP first; its length is the design constant, so editing it here or there is the same figure.</p>`;
     }
 
     function designPanel() {
@@ -188,7 +206,7 @@
       }
       if (area === "ties") {
         const row = data.tieRows().find(t => t.name === key);
-        const what = field && field !== "capacity_kN" ? field.replace("_mm", "") : "capacity";
+        const what = field === "case" ? "level capacity (a positive number)" : field && field !== "capacity_kN" ? field.replace("_mm", "") : "capacity";
         if (row) return `${row.label}: that ${what} is not a valid number. The previous value is kept.`;
       }
       return "That value is not a valid number; the previous value is kept.";
@@ -197,9 +215,11 @@
     function applyChange(target) {
       const area = target.dataset.area, key = target.dataset.key, field = target.dataset.field;
       let ok = true;
-      if (area === "ties") ok = (field && field !== "capacity_kN")
-        ? data.setTieField(key, field, target.value)
-        : data.setTieCapacity(key, target.value);
+      if (area === "ties") ok = field === "case"
+        ? data.setTieCase(key, target.dataset.case, target.value)
+        : (field && field !== "capacity_kN")
+          ? data.setTieField(key, field, target.value)
+          : data.setTieCapacity(key, target.value);
       else if (area === "design") ok = data.setDesign(key, target.type === "checkbox" ? target.checked : target.value);
       else if (area === "anchors") ok = data.setAnchor(key, { [field]: target.value });
       else if (area === "boltSkus") ok = field === "description"
@@ -220,7 +240,7 @@
       if (action === "add-tie") {
         const ok = data.addTie({ name: readAdd("tie", "name"), nominal_mm: readAdd("tie", "nominal_mm"),
           actual_mm: readAdd("tie", "actual_mm"), width_mm: readAdd("tie", "width_mm"),
-          thickness_mm: readAdd("tie", "thickness_mm"), capacity_kN: readAdd("tie", "capacity_kN") });
+          thickness_mm: readAdd("tie", "thickness_mm") });
         if (!ok) notice = "Give the new tie a unique name and an actual length in mm.";
         render(); onChange(); return;
       }

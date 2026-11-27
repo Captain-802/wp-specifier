@@ -24,17 +24,14 @@
     // and, in a tight cavity, serves the outer leaf as well. One name, so the
     // schedule, the editable tie table and the selection engine all mean the
     // same tie.
-    U_TIE_NAME: "EDC25-U tie",
+    U_TIE_NAME: "EDC25-U Tie-WP",
     SHEAR_TIE_NAME: "Shear tie",
-    // Ties of EACH kind at one scheduled level. A DU is tied through both
-    // channels: 2 U ties inner and 2 EDC ties outer, so four ties in all at
-    // that level. This drives the supply counts and the level capacity, which
-    // is this many times the weaker of the inner and outer tie.
+    // Ties of EACH kind at one scheduled level, for the supply counts. A DU is
+    // tied through both channels: 2 U ties inner and 2 EDC ties outer. The
+    // level CAPACITY is not built from this: it is the cell of the owner's tie
+    // table (js/data/tie-capacities.js) for the selected outer tie, post and
+    // case, and a DU's 3.427 kN already counts both ties per face.
     TIES_PER_LEVEL: Object.freeze({ U: 1, L: 1, DU: 2, I: 1 }),
-    // How a level's ties combine.
-    //   "weakest" - inner and outer are in series, so the weaker governs
-    //   "sum"     - the inner and outer ties are added
-    TIE_LEVEL_RULE: Object.freeze({ U: "weakest", L: "weakest", DU: "sum", I: "weakest" }),
     // Post weight rule from the approved workbook: blank width x thickness x
     // length x density (kg/m3 = 80.2984 / 0.00981).
     POST_DENSITY_KG_PER_M3: P.postDensity_kg_m3 ?? 80.2984 / 0.00981,

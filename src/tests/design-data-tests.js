@@ -14,6 +14,7 @@ globalThis.window = globalThis;
 const root = path.resolve(__dirname, "..");
 [
   "js/data/windpost-parameters.js",
+  "js/data/tie-capacities.js",
   "js/config.js",
   "js/engines/fold-width-engine.js",
   "js/utils.js",
@@ -62,10 +63,10 @@ const u = name => W.uSectionDatabase.sections.find(s => s.name === name);
 
 check("the U tie is one product: one name, one length, either leaf", () => {
   D.reset();
-  const row = () => D.tieRows().find(t => t.name === "EDC25-U tie");
+  const row = () => D.tieRows().find(t => t.name === "EDC25-U Tie-WP");
   assert(row(), "the U tie is in the tie table");
   assert.strictEqual(row().kind, "both", "it serves the inner leaf and, in a tight cavity, the outer");
-  assert(!D.outerTieSizes().some(t => t.name === "EDC25-U tie"),
+  assert(!D.outerTieSizes().some(t => t.name === "EDC25-U Tie-WP"),
     "it is not one of the standard outer sizes: the engine offers it only where no EDC fits");
 
   // Its length is the design constant, so the two views cannot disagree.
@@ -73,15 +74,23 @@ check("the U tie is one product: one name, one length, either leaf", () => {
   assert.strictEqual(row().actual_mm, constant());
   assert(D.setDesign("uTieActualLength_mm", 90));
   assert.strictEqual(row().actual_mm, 90, "editing the constant moves the tie table");
-  assert(D.setTieField("EDC25-U tie", "actual_mm", 88));
+  assert(D.setTieField("EDC25-U Tie-WP", "actual_mm", 88));
   assert.strictEqual(constant(), 88, "editing the tie table moves the constant");
   D.reset();
   assert.strictEqual(row().actual_mm, 84);
 
   // Nothing is lost from a project saved before the tie was renamed.
-  D.restore({ ties: { "U tie": 1.4 }, tieFields: { "U tie": { width_mm: 19 } } });
-  assert.strictEqual(D.tieCapacity("EDC25-U tie"), 1.4, "an edit saved under the old name still applies");
+  D.restore({ tieCases: { "U tie": { L_SS: 1.4 } }, tieFields: { "U tie": { width_mm: 19 } } });
+  assert.strictEqual(D.tieCase("EDC25-U Tie-WP", "L_SS"), 1.4, "an edit saved under the old name still applies");
   assert.strictEqual(row().width_mm, 19);
+  // ... nor from one saved before the owner's "-WP" names (27 Nov 2026).
+  D.restore({ tieCases: { "EDC25-U tie": { U_SS: 1.5 }, "EDC25-150": { L_SS: 2.1 } },
+    tieFields: { "EDC25-200": { width_mm: 22 } }, tiesRemoved: ["EDC25-375"] });
+  assert.strictEqual(D.tieCase("EDC25-U Tie-WP", "U_SS"), 1.5, "EDC25-U tie -> EDC25-U Tie-WP");
+  assert.strictEqual(D.tieCase("EDC25-150-WP", "L_SS"), 2.1, "EDC25-150 -> EDC25-150-WP");
+  assert.strictEqual(D.tieRows().find(t => t.name === "EDC25-200-WP").width_mm, 22);
+  assert(!D.outerTieSizes().some(t => t.name === "EDC25-375-WP"), "a removal saved under the old name still applies");
+  assert(D.tieRows().every(t => !/^EDC25-\d+$/.test(t.name) && t.name !== "EDC25-U tie"), "no old name is left");
   D.reset();
 });
 
@@ -95,64 +104,104 @@ check("the minimum clear gap to the outer leaf is 15 mm", () => {
   assert(!engine.calculateWallAndTie(u("UP 85x60x4"), wall(105)).suitable);
 });
 
-check("the Ties table lists every tie product with the workbook's columns and reproduces the family strengths", () => {
+check("the Ties table is the owner's tie table: a level capacity per outer tie, post and case", () => {
+  D.reset();
   const rows = D.tieRows();
   const outer = rows.filter(t => t.kind === "outer");
   assert.strictEqual(outer.length, 12);
-  assert.deepStrictEqual(outer.map(t => t.name).slice(0, 3), ["EDC25-100", "EDC25-125", "EDC25-150"]);
-  const e150 = outer.find(t => t.name === "EDC25-150");
+  assert.deepStrictEqual(outer.map(t => t.name).slice(0, 3), ["EDC25-100-WP", "EDC25-125-WP", "EDC25-150-WP"]);
+  const e150 = outer.find(t => t.name === "EDC25-150-WP");
   assert(e150.nominal_mm === 150 && e150.actual_mm === 158 && e150.width_mm === 21 && e150.thickness_mm === 1.2);
-  assert(outer.find(t => t.name === "EDC25-350").thickness_mm === 1.5);
-  assert(rows.some(t => t.name === "EDC25-U tie" && t.label === "EDC25-U tie" && t.actual_mm === 84 && t.kind === "both"),
-    "the U tie is listed once, under its catalogue name, serving either leaf");
+  assert(outer.find(t => t.name === "EDC25-350-WP").thickness_mm === 1.5);
+  const uTie = rows.find(t => t.name === "EDC25-U Tie-WP");
+  assert(uTie && uTie.kind === "both" && uTie.actual_mm === 84 && uTie.nominal_mm === 74,
+    "the U tie is listed once, 74 nominal / 84 actual, serving either leaf");
   assert(rows.some(t => t.name === "Shear tie" && t.label === "Shear Tie"));
-  assert.strictEqual(D.tieCapacity("EDC25-U tie"), W.config.DEFAULT_TIE_STRENGTH_KN.U);
-  assert.strictEqual(D.tieCapacity("Shear tie"), W.config.DEFAULT_TIE_STRENGTH_KN.L);
-  assert.strictEqual(D.levelCapacity("U", "EDC25-U tie", "EDC25-150"), 1.713, "U level: the U tie governs");
-  assert.strictEqual(D.levelCapacity("L", "Shear tie", "EDC25-125"), 2.25);
-  // A DU level carries two inner U ties and two outer EDC ties (owner, this
-  // release), so a pair is the inner plus the outer tie, not the weaker one.
-  assert.strictEqual(D.levelCapacity("DU", "EDC25-U tie", "EDC25-200"), 3.963, "a DU pair adds the inner and outer tie");
-  assert.strictEqual(D.levelCapacity("I", "Shear tie", "None"), 2.25, "I: shear ties only");
-  ["U", "L", "DU", "I"].forEach(type => assert.strictEqual(D.familyCapacity(type), W.config.DEFAULT_TIE_STRENGTH_KN[type], type));
+
+  // The photographed table (owner, 27 Nov 2026), every cell.
+  const short = { U_SS: 1.713, U_Cant: 1.713, U_Point: 100, L_SS: 2.42667, L_Cant: 2.427, L_Point: 100, DU_SS: 3.427 };
+  const long = { ...short, L_SS: 1.713, L_Cant: 1.713 };
+  ["EDC25-U Tie-WP", "EDC25-100-WP", "EDC25-125-WP", "EDC25-150-WP", "EDC25-175-WP", "EDC25-200-WP", "EDC25-225-WP"].forEach(name =>
+    Object.keys(short).forEach(k => assert.strictEqual(D.tieCase(name, k), short[k], `${name} ${k}`)));
+  ["EDC25-250-WP", "EDC25-275-WP", "EDC25-300-WP", "EDC25-325-WP", "EDC25-350-WP", "EDC25-375-WP"].forEach(name =>
+    Object.keys(long).forEach(k => assert.strictEqual(D.tieCase(name, k), long[k], `${name} ${k}`)));
+
+  // The selected outer tie picks the row; the post and case pick the column.
+  assert.strictEqual(D.levelCapacity("U", "EDC25-150-WP", "simplySupported", "udl"), 1.713);
+  assert.strictEqual(D.levelCapacity("U", "EDC25-150-WP", "cantilever", "tipPointLoad"), 100, "a point load is not carried by the ties");
+  assert.strictEqual(D.levelCapacity("L", "EDC25-225-WP", "simplySupported", "udl"), 2.42667, "a short tie on an L post");
+  assert.strictEqual(D.levelCapacity("L", "EDC25-250-WP", "simplySupported", "udl"), 1.713, "a long tie on an L post is weaker");
+  assert.strictEqual(D.levelCapacity("L", "EDC25-125-WP", "cantilever", "udl"), 2.427);
+  assert.strictEqual(D.levelCapacity("L", "EDC25-U Tie-WP", "simplySupported", "udl"), 2.42667, "the U tie outside an L post");
+  assert.strictEqual(D.levelCapacity("DU", "EDC25-200-WP", "simplySupported", "udl"), 3.427, "a DU level, two ties on each face");
+  assert.strictEqual(D.levelCapacity("I", "None", "simplySupported", "udl"), 2.25, "an I post takes the shear tie");
+  // No outer tie known (the wall does not fit): the lowest figure for the case.
+  assert.strictEqual(D.levelCapacity("L", null, "simplySupported", "udl"), 1.713);
+  assert.strictEqual(D.familyCapacity("DU", "simplySupported", "udl"), 3.427);
+  assert.strictEqual(D.caseKey("L", "cantilever", "tipPointLoad"), "L_Point");
   assert(rows.every(t => !t.edited) && D.edits().count === 0);
 });
 
-check("with catalogue values the selection is unchanged (UP 95x60x6 at 13.97 kN) and the calculation reports the tie strength it used", () => {
+check("with catalogue values the lightest suitable section is chosen (UP 110x60x4, 8.63 kg/m) and the calculation reports the tie strength it used", () => {
   const design = run("U");
-  assert(design.valid && design.selected.section.name === "UP 95x60x6", design.message);
-  // 13.969662... floored to 2 dp, the published figure (owner, this release).
-  assert.strictEqual(design.selected.finalCapacity_kN.toFixed(4), "13.9600", "the design value is rounded down to 2 dp");
+  // 2670 mm, 13 kN, wall 100/150/100: UP 95x60x6 (11.07 kg/m) is the first
+  // suitable row, UP 110x60x4 (8.63 kg/m, 14.09 kN) the lightest (owner,
+  // 27 Nov 2026: pick the lightest).
+  assert(design.valid && design.selected.section.name === "UP 110x60x4", design.message);
+  assert.strictEqual(design.selectionRule, "lightest");
+  assert.strictEqual(design.selected.weightPerMetre_kg.toFixed(2), "8.63");
+  assert.strictEqual(design.selected.finalCapacity_kN.toFixed(4), "14.0900");
+  assert.deepStrictEqual(design.alternatives.map(a => a.section.name), ["UP 115x60x4", "UP 100x60x5", "UP 105x60x5"],
+    "the next three lightest suitable sections follow");
+  // The 2 dp floor still applies: UP 95x60x6 is 13.969662... -> 13.96.
+  const first = run("U", { mode: "manual", selectedSectionName: "UP 95x60x6" });
+  assert.strictEqual(first.selected.finalCapacity_kN.toFixed(4), "13.9600", "the design value is rounded down to 2 dp");
   assert.strictEqual(design.selected.calculation.tieStrength, 1.713);
   assert.strictEqual(design.designDefaults.fy, 127.27);
   const l = run("L");
-  assert(l.valid && l.selected.calculation.tieStrength === 2.25);
+  assert(l.valid && l.selected.calculation.tieStrength === D.tieCase(l.selected.wall.outerTie, "L_SS"),
+    "an L post takes its outer tie's L simply-supported figure");
   const du = run("DU", { requiredLoad_kN: 5 });
-  assert(du.valid && du.selected.calculation.tieStrength === 7.926, "a DU level is two U ties plus two EDC ties");
+  assert(du.valid && du.selected.calculation.tieStrength === 3.427, "a DU level is 3.427 kN (two ties on each face)");
 });
 
-check("editing a tie capacity changes the level capacity of the posts that use that tie, weakest link governing", () => {
+check("editing a cell of the tie table changes the posts that use that tie in that case only", () => {
+  D.reset();
   const manual = { mode: "manual", selectedSectionName: "UP 95x60x6" };
   const before = run("U", manual);
   const outerTie = before.selected.wall.outerTie;
-  assert(/^EDC25-\d+$/.test(outerTie), outerTie);
-  assert(D.setTieCapacity(outerTie, 1.0));
+  assert(/^EDC25-\d+-WP$/.test(outerTie), outerTie);
+  assert(D.setTieCase(outerTie, "U_SS", 1.0));
   const after = run("U", manual);
   assert.strictEqual(after.selected.wall.outerTie, outerTie);
-  assert.strictEqual(after.selected.calculation.tieStrength, 1.0, "the outer tie now governs");
+  assert.strictEqual(after.selected.calculation.tieStrength, 1.0, "the edited cell is the level capacity");
   assert(after.selected.calculation.totalTiesCapacity < before.selected.calculation.totalTiesCapacity);
   assert(D.tieRows().find(t => t.name === outerTie).edited);
-  // a stronger U tie cannot lift a U post above its EDC tie
-  D.reset("ties");
-  assert(D.setTieCapacity("EDC25-U tie", 3.0));
-  assert.strictEqual(run("U").selected.calculation.tieStrength, 2.25, "min(U tie 3.0, EDC 2.25)");
-  // I posts only see the shear tie
+  assert.strictEqual(D.tieCase(outerTie, "U_Cant"), 1.713, "the other cases of that tie are unchanged");
+  assert(D.edits().lines.some(line => line.includes(`${outerTie} U simply supported level 1.713 -> 1.000 kN`)), D.edits().lines.join(" | "));
+  assert(!D.setTieCase(outerTie, "U_SS", 0) && !D.setTieCase(outerTie, "U_SS", "") && !D.setTieCase(outerTie, "X_SS", 2) && !D.setTieCase("no such tie", "U_SS", 2),
+    "zero, blank, unknown case and unknown tie are refused");
+  assert(D.setTieCase(outerTie, "U_SS", 1.713) && !D.tieRows().find(t => t.name === outerTie).edited, "typing the catalogue value clears the edit");
+  // An I post only sees the shear tie.
   D.reset("ties");
   assert(D.setTieCapacity("Shear tie", 1.5));
   const i = W.automaticSelectionEngine.runDesign({ type: "I", supportCondition: "simplySupported", loadType: "udl", mode: "manual", length_mm: 2500, selectedSectionName: "I_90 X 8", wall: { innerLeafThickness_mm: 100, cavityWidth_mm: 100, outerLeafThickness_mm: 100 } });
   assert.strictEqual(i.selected.calculation.tieStrength, 1.5);
-  assert(!D.setTieCapacity("EDC25-150", -1) && !D.setTieCapacity("no such tie", 2), "bad values are refused");
+  assert(!D.setTieCapacity("EDC25-150-WP", 2) && !D.setTieCapacity("Shear tie", -1), "table ties have no single capacity; bad values are refused");
   assert(D.setTieCapacity("Shear tie", 2.25) && !D.tieRows().find(t => t.name === "Shear tie").edited, "typing the catalogue value clears the edit");
+  // A tie added in the page starts with the longest tie's figures.
+  assert(D.addTie({ name: "EDC25-400-WP", nominal_mm: 400, actual_mm: 408 }));
+  assert.strictEqual(D.tieCase("EDC25-400-WP", "L_SS"), 1.713);
+  assert(D.setTieCase("EDC25-400-WP", "L_SS", 1.6) && D.tieCase("EDC25-400-WP", "L_SS") === 1.6);
+  const saved = D.serialize();
+  D.reset();
+  D.restore(saved);
+  assert.strictEqual(D.tieCase("EDC25-400-WP", "L_SS"), 1.6, "an added tie's figures travel with the project");
+  // A project from before the table held one capacity per EDC tie: dropped.
+  D.restore({ ties: { "EDC25-150-WP": 2.6, "Shear tie": 2.0 } });
+  assert.strictEqual(D.tieCase("EDC25-150-WP", "L_SS"), 2.42667);
+  assert.strictEqual(D.tieCapacity("Shear tie"), 2.0);
+  D.reset();
 });
 
 check("design constants are editable within bounds and the run reports the values it used", () => {
@@ -212,7 +261,7 @@ check("bolt SKUs: quantities are editable (clearing the missing-count note), SKU
 });
 
 check("edits serialize, restore, reset and persist through a storage object", () => {
-  D.setTieCapacity("EDC25-200", 2.6);
+  D.setTieCase("EDC25-200-WP", "L_SS", 2.6);
   D.setDesign("e", 195);
   D.setAnchor("KM10FAZ  M10/30 x 126 mm", { tension: 5 });
   D.addBoltSku({ sku: "TEST-SKU", description: "test", counts: { "L-B1": 3 } });
@@ -223,9 +272,9 @@ check("edits serialize, restore, reset and persist through a storage object", ()
   assert.strictEqual(D.edits().count, 0);
   assert(D.restore(saved));
   assert.strictEqual(D.edits().count, 5);
-  assert.strictEqual(D.tieCapacity("EDC25-200"), 2.6);
+  assert.strictEqual(D.tieCase("EDC25-200-WP", "L_SS"), 2.6);
   assert.strictEqual(D.connectionBolt("L-B1", "Stainless Steel Bolts"), "TEST-SKU");
-  assert(D.restore({ ties: { "EDC25-100": "abc", "EDC25-125": 9 }, design: { fy: 99999 }, junk: 1 }));
+  assert(D.restore({ tieCases: { "EDC25-100-WP": { L_SS: "abc" }, "EDC25-125-WP": { L_SS: 9 } }, design: { fy: 99999 }, junk: 1 }));
   assert.strictEqual(D.edits().count, 1, "bad values dropped, good ones kept");
   D.reset("ties");
   assert.strictEqual(D.edits().count, 0);
@@ -233,22 +282,24 @@ check("edits serialize, restore, reset and persist through a storage object", ()
   const memory = {};
   const storage = { getItem: k => (k in memory ? memory[k] : null), setItem: (k, v) => { memory[k] = String(v); } };
   D.load(storage);
-  D.setTieCapacity("EDC25-100", 1.9);
-  assert(JSON.parse(memory[D.STORAGE_KEY]).ties["EDC25-100"] === 1.9, "written on change");
+  D.setTieCase("EDC25-100-WP", "U_SS", 1.9);
+  assert(JSON.parse(memory[D.STORAGE_KEY]).tieCases["EDC25-100-WP"].U_SS === 1.9, "written on change");
   D.reset();
   assert(D.load(storage) && D.edits().count === 0, "the reset was written too");
-  memory[D.STORAGE_KEY] = JSON.stringify({ ties: { "EDC25-100": 1.8 } });
-  assert(D.load(storage) && D.tieCapacity("EDC25-100") === 1.8);
+  memory[D.STORAGE_KEY] = JSON.stringify({ tieCases: { "EDC25-100-WP": { U_SS: 1.8 } } });
+  assert(D.load(storage) && D.tieCase("EDC25-100-WP", "U_SS") === 1.8);
   assert(D.load(null) === false);
   D.load(storage); D.reset();
 });
 
 check("the report lists the edits and the pages carry the editor", () => {
-  D.setTieCapacity("EDC25-U tie", 1.2);
+  const plain = run("U", { mode: "manual", selectedSectionName: "UP 95x60x6" });
+  D.setTieCase(plain.selected.wall.outerTie, "U_SS", 1.2);
   const design = run("U", { mode: "manual", selectedSectionName: "UP 95x60x6" });
   const connections = W.connectionSelectionEngine.select({ type: "U", supportCondition: "simplySupported", loadType: "udl", length_mm: 2670, section: design.selected.section, finalCapacity_kN: design.selected.finalCapacity_kN, numberOfTies: design.selected.calculation.numberOfTies, headFixing: "U POST TO TIMBER JOIST BB", baseFixing: "U POST TO TIMBER JOIST TB" });
   const report = W.designReportService.buildReport(design, connections);
-  assert(report.includes("Design data edited for this calculation") && report.includes("EDC25-U tie capacity 1.713 -&gt; 1.200 kN"), "edit line printed (HTML-escaped arrow)");
+  assert(report.includes("Design data edited for this calculation") && report.includes(`${plain.selected.wall.outerTie} U simply supported level 1.713 -&gt; 1.200 kN`), "edit line printed (HTML-escaped arrow)");
+  assert(report.includes(`tie table [${plain.selected.wall.outerTie}, U simply supported]`), "the record names the table cell used");
   assert(report.includes("1.200 kN/level"), "the level capacity used is printed, not the catalogue one");
   assert(!report.includes("kN/tie"), "the figure is labelled per level, not per tie");
   D.reset();
@@ -278,6 +329,31 @@ check("the U blank is drawn on the workbook basis: the drawn length equals the f
   const square = u("UP 60x60x4");
   const sq = W.uSectionOrthographic.generate(square, 2670, {});
   assert.strictEqual(Math.round(Number(sq.svg.match(/data-blank-length-mm="([\d.]+)"/)[1]) * 100) / 100, W.foldWidth.describe(square).value_mm);
+});
+
+check("the report's outer embedment line prints the notch + tail the wall engine used, edited or not", () => {
+  D.reset();
+  const plain = run("U");
+  const before = W.designReportService.buildReport(plain);
+  assert(before.includes(`${plain.selected.wall.actualTieLength_mm} − 18.77 − `), "catalogue notch + tail = 18.77");
+  assert(D.setDesign("tieTailBeyondNotch_mm", 12.4), "tail edited");
+  const design = run("U");
+  const html = W.designReportService.buildReport(design);
+  assert(Math.abs(design.selected.wall.tieConnectionLength_mm - 20) < 1e-9, "7.6 + 12.4 = 20");
+  // (the U tie's inner-leaf line, 84 − 18.77 = 65.23, comes from its own
+  // embedment constant and is not the slot allowance)
+  assert(html.includes(" − 20.00 − ") && !html.includes(" − 18.77 − "), "the edited 20.00 mm is printed, not 18.77");
+  D.reset();
+});
+
+check("a DU level in the report is the tie table's 3.427 kN, and the tie capacity is levels x 3.427", () => {
+  D.reset();
+  const design = run("DU", { requiredLoad_kN: 5 });
+  const c = design.selected.calculation;
+  assert.strictEqual(c.tieStrength, 3.427);
+  assert(Math.abs(c.totalTiesCapacity - c.numberOfTies * 3.427) < 1e-9);
+  const html = W.designReportService.buildReport(design);
+  assert(html.includes("3.427 kN/level") && html.includes("DU simply supported]"));
 });
 
 console.log(`\n${passed} design-data checks passed.`);

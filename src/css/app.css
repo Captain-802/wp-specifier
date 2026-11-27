@@ -402,6 +402,9 @@ button.app-tab:focus-visible { outline: 2px solid #83d6cf; outline-offset: 2px; 
 .dd-table .dd-catalogue { color: var(--muted); font-family: Consolas, "Courier New", monospace; }
 .dd-table input[type="number"] { width: 84px; padding: 3px 5px; border: 1px solid #cfd6dd; border-radius: 4px; text-align: right; font: inherit; }
 .dd-table input[type="text"] { width: 100%; min-width: 160px; padding: 3px 5px; border: 1px solid #cfd6dd; border-radius: 4px; font: inherit; }
+.dd-tie-table input[type="number"] { width: 70px; }
+.dd-tie-table thead th small { display: block; font-weight: 400; font-size: 10px; }
+.dd-tie-table td.dd-cell-edited input { background: #fff4d6; border-color: #e0b44a; }
 .dd-table select { padding: 3px 4px; border: 1px solid #cfd6dd; border-radius: 4px; font: inherit; max-width: 240px; }
 .dd-table tr.is-edited td input, .dd-table tr.is-edited td select { background: #fff6d6; border-color: #d4a72c; }
 .dd-table tr.is-added th, .dd-table tr.is-added td:first-child { color: #7a5200; }

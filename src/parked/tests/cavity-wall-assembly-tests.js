@@ -11,6 +11,7 @@ const context = vm.createContext({ console, window: {} });
 context.window.window = context.window;
 [
   "js/data/windpost-parameters.js",
+  "js/data/tie-capacities.js",
   "js/config.js",
   "js/data/l-section-database.js",
   "js/engines/outer-tie-selection-engine.js",
@@ -83,7 +84,7 @@ check("L-post placement retains the established 90 mm inner-leaf embedment", () 
 });
 
 check("the EDC engine is shared with the selector", () => {
-  assert.strictEqual(model.wallTie.outerTie, "EDC25-200");
+  assert.strictEqual(model.wallTie.outerTie, "EDC25-200-WP");
   assert(Math.abs(model.wallTie.outerEmbedment_mm - 74.23) < 1e-9);
 });
 
@@ -142,7 +143,7 @@ check("all four coordinated SVG views are generated", () => {
 
 check("plan view carries the paired-tie geometry and EDC selection", () => {
   assert(drawings.plan.includes("240 shear tie"));
-  assert(drawings.plan.includes("EDC25-200 outer-leaf tie"));
+  assert(drawings.plan.includes("EDC25-200-WP outer-leaf tie"));
   assert(drawings.plan.includes("Paired shear and EDC ties at the same elevation"));
 });
 
@@ -174,7 +175,7 @@ check("interactive model contains the four confirmed shear-tie holes per level",
 check("elevation and side view carry the confirmed vertical schedule", () => {
   assert(drawings.elevation.includes(">225<"));
   assert(drawings.elevation.includes(">225 c/c<"));
-  assert(drawings.side.includes("EDC25-200 at each tie level"));
+  assert(drawings.side.includes("EDC25-200-WP at each tie level"));
 });
 
 console.log(`\n${passed} cavity-wall assembly checks passed.`);

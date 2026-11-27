@@ -215,7 +215,8 @@ check("all L sections generate finite 3D baseplate geometry", () => {
       });
     });
   });
-  assert.strictEqual(audited, 186);
+  // 52 L sections x 3 heights x 2 load types
+  assert.strictEqual(audited, 312);
 });
 
 check("prototype page loads the L geometry and cantilever baseplate pipelines", () => {

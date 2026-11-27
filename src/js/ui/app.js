@@ -518,8 +518,8 @@
       const utilisation = isAutomatic ? selected.utilizationPercent : null;
       const utilisationWidth = utilisation === null ? 100 : Math.min(100, Math.max(0, utilisation));
       const alternatives = design.alternatives.length
-        ? `<div class="alternatives"><span>Next suitable sections</span>${design.alternatives.map((item) =>
-            `<div class="alternative-row"><strong>${this.escape(item.section.name)}</strong><span>${this.number(item.finalCapacity_kN, 2)} kN</span></div>`
+        ? `<div class="alternatives"><span>Next lightest suitable sections</span>${design.alternatives.map((item) =>
+            `<div class="alternative-row"><strong>${this.escape(item.section.name)}</strong><span>${this.number(item.finalCapacity_kN, 2)} kN · ${this.number(item.weightPerMetre_kg, 2)} kg/m</span></div>`
           ).join("")}</div>`
         : "";
       const capacityMeta = isAutomatic
@@ -552,6 +552,7 @@
               <div><dt>Bending capacity</dt><dd>${this.number(calculation.ultimateLoadBendingMomentBased, 2)} kN</dd></div>
               <div><dt>Tie capacity</dt><dd>${this.number(calculation.totalTiesCapacity, 2)} kN</dd></div>
               <div><dt>Scheduled tie levels</dt><dd>${this.number(calculation.numberOfTies, 0)}</dd></div>
+              <div><dt>Post weight</dt><dd>${this.number(selected.weightPerMetre_kg, 2)} kg/m${isAutomatic ? " · lightest suitable" : ""}</dd></div>
             </dl>
           </section>
           <section class="result-block">

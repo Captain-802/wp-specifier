@@ -166,8 +166,9 @@ When the user clicks **Run windpost selection**:
         the outer tie;
    - d. marks the section **suitable** if the calc is valid, the wall fits, and
         the final capacity meets the required load.
-4. In **automatic** mode it picks the **first suitable** section (catalogue
-   order) and lists up to three suitable alternatives. In **manual** mode it
+4. In **automatic** mode it picks the **lightest suitable** section (lowest
+   post weight per metre: fold blank x t x density; equal weights keep the
+   catalogue order) and lists the next three lightest suitable sections. In **manual** mode it
    evaluates the one chosen section.
 5. `app.js` `renderSuccess` / `renderFailure` draws the result panel, and
    `design-report-service.js` builds the printable detailed calculation.
@@ -404,8 +405,9 @@ changes; code changes you rebuild and test yourself.
      changing anything.
 5. Open with `OPEN-WINDPOST-SELECTOR.cmd` and check the section appears.
 
-> Sections are tried in **workbook row order**; the automatic selector returns
-> the first suitable one, so keep rows ordered from smallest/lightest upward.
+> The automatic selector returns the **lightest** suitable section, whatever
+> the row order; row order only breaks a tie between equal weights (the
+> earlier row wins), so keep rows in depth, then thickness, order.
 
 ### 5.2 Add, remove, rename, or re-size a tie
 
