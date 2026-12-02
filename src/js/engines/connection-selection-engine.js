@@ -149,7 +149,12 @@
     const l1 = plate.stiffL1_mm + (plate.family === "U" && stiffeners === 2 ? a : 0);
     const stiffArea = plate.stiffH1_mm * l1 + 0.5 * plate.stiffH2_mm * l2;
     const stiffKg = roundUp(stiffArea * plate.stiffThk_mm * PLATE_DENSITY * stiffeners, 2);
-    return { plateKg, stiffKg, totalKg: round(plateKg + stiffKg, 2), volume_mm3: volume, plateLength_mm: plate.family === "U" ? plate.plateLen_mm + 12 + a : (a - 84) + plate.plateLen_mm };
+    // the working shown with the result: stiffener lengths as weighed
+    // (stiffLen1 includes the post depth for U-G's two), their number,
+    // the density
+    return { plateKg, stiffKg, totalKg: round(plateKg + stiffKg, 2), volume_mm3: volume,
+      stiffLen1_mm: l1, stiffLen2_mm: l2, stiffArea_mm2: stiffArea, stiffCount: stiffeners, density_kgPerMm3: PLATE_DENSITY,
+      plateLength_mm: plate.family === "U" ? plate.plateLen_mm + 12 + a : (a - 84) + plate.plateLen_mm };
   }
 
   function selectBasePlateType(type, moment_kNm) {

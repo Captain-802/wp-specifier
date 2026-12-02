@@ -57,6 +57,14 @@
   // of posts, as ordered.
   // Supply for all similar posts. Connection and bolt lines are switched off
   // with the rest of the connection work; the post weight and the ties stay.
+  // cantilever posts: the base connection type's weight and the total
+  function baseSupplyRows(c) {
+    const p = c.base && c.base.plate, s = c.supply;
+    if (c.supportCondition !== "cantilever" || !p || p.capacity_kNm == null || !(Number(c.base.weight_kg) > 0)) return "";
+    return `<tr><td>Base connection ${escapeHtml(p.code)} (plate + stiffener)</td><td>${format(c.base.weight_kg, 2)} kg</td><td>${format(s.baseWeight_kg, 2)} kg</td></tr>
+            <tr><td><strong>Post + base connection</strong></td><td><strong>${format(c.totalWeightPerPost_kg, 2)} kg</strong></td><td><strong>${format(s.totalWeight_kg, 2)} kg</strong></td></tr>`;
+  }
+
   function supplyTable(c) {
     const s = c.supply;
     if (!s) return "";
@@ -64,6 +72,7 @@
     return `<table class="supply-table">
             <tr><th></th><th>Per post</th><th>${posts}</th></tr>
             <tr><td>Windpost self weight</td><td>${format(c.post.weight_kg, 3)} kg</td><td>${format(s.postWeight_kg, 3)} kg</td></tr>
+            ${baseSupplyRows(c)}
             <tr><td>Inner-leaf ties</td><td>${format(c.ties.innerCount, 0)}</td><td>${format(s.innerTies, 0)}</td></tr>
             ${c.ties.outerCount ? `<tr><td>Outer-leaf ties (EDC)</td><td>${format(c.ties.outerCount, 0)}</td><td>${format(s.outerTies, 0)}</td></tr>` : ""}
             ${c.ties.debondingSleeves ? `<tr><td>Debonding sleeves</td><td>${format(c.ties.debondingSleeves, 0)}</td><td>${format(s.debondingSleeves, 0)}</td></tr>` : ""}
@@ -102,9 +111,25 @@
           <div class="calculation-grid compact">
             <div class="calc-line"><span>Base moment M = ${base.momentRule} (W = final ULS capacity)</span><strong>${format(W, 2)} &times; ${format(H, 3)}${half} = ${format(base.moment_kNm, 3)} kN·m</strong></div>
             <div class="calc-line"><span>First type whose capacity covers M</span><strong>${check}</strong></div>
+            ${baseWeightLines(design, c, base)}
           </div>
           ${baseFigure(design, c, base)}
         </section>`;
+  }
+
+  // The weight of the base connection type for this post (owner, 2 Dec
+  // 2026): plate and stiffener(s) by volume x density, each rounded up to
+  // 0.01 kg, as the connection engine weighs them.
+  function baseWeightLines(design, c, base) {
+    const p = c && c.base && c.base.plate;
+    if (base.special || !p || !Number.isFinite(Number(p.totalKg))) return "";
+    const rho = Number(p.density_kgPerMm3) * 1e9;
+    const two = Number(p.stiffCount) === 2;
+    const lengthRule = p.family === "L" ? "a &minus; 84 + right side" : "right side + 6 + 6 + a";
+    return `
+            <div class="calc-line"><span>Plate = (${lengthRule}) &times; width &times; t = ${format(p.plateLength_mm, 0)} &times; ${format(p.plateWid_mm, 0)} &times; ${format(p.plateThk_mm, 0)} mm, &rho; = ${format(rho, 0)} kg/m&sup3;</span><strong>${format(p.plateKg, 2)} kg</strong></div>
+            <div class="calc-line"><span>Stiffener${two ? "s" : ""} = (${format(p.stiffH1_mm, 0)} &times; ${format(p.stiffLen1_mm, 0)} + &frac12; &times; ${format(p.stiffH2_mm, 0)} &times; ${format(p.stiffLen2_mm, 0)}) &times; ${format(p.stiffThk_mm, 0)} mm${two ? " &times; 2" : ""}</span><strong>${format(p.stiffKg, 2)} kg</strong></div>
+            <div class="calc-line"><span>Base connection weight, ${escapeHtml(base.name)} for ${escapeHtml(design.selected.section.name)}</span><strong>${format(p.plateKg, 2)} + ${format(p.stiffKg, 2)} = ${format(p.totalKg, 2)} kg</strong></div>`;
   }
 
   // the connection view: elevation and plan of the type for this post

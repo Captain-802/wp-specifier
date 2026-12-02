@@ -417,10 +417,10 @@ const transferEnginePage = fs.readFileSync(
 // name (U-A ... / L-A ...) and moment capacity, from the connection engine.
 assert(
   selectorPage.includes("cantileverBaseHtml(design, connections)") &&
-  selectorPage.includes("baseTypeSummary") && !/anchor|boltSku|weight_kg/.test(
+  selectorPage.includes("baseTypeSummary") && selectorPage.includes("Base connection weight") && !/anchor|boltSku/.test(
     selectorPage.slice(selectorPage.indexOf("cantileverBaseHtml(design, connections) {"),
       selectorPage.indexOf("kNm(value) {"))),
-  "the cantilever base connection type is shown, without anchors, bolts or weights"
+  "the cantilever base connection type and its weight are shown (owner, 2 Dec 2026), without anchors or bolts"
 );
 assert(
   !indexHtml.includes('id="detailing-tab"'),

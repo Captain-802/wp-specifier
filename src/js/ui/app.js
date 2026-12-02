@@ -693,9 +693,22 @@
               <div><dt>Base connection type</dt><dd><strong>${this.escape(base.name)}</strong></dd></div>
               <div><dt>Type capacity</dt><dd>${capacity}</dd></div>
               <div><dt>Base moment, M = ${base.momentRule}</dt><dd>${this.number(W, 2)} × ${this.number(H, 3)}${base.momentRule === "W·H" ? "" : "/2"} = ${this.number(base.moment_kNm, 3)} kN·m</dd></div>
+              ${this.baseWeightHtml(design, connections, base)}
             </dl>
             ${this.baseDetailButtonHtml(design, base)}
           </section>`;
+    },
+
+    // The weight of the base connection type for this post (owner, 2 Dec
+    // 2026): plate + stiffener(s), as the connection engine weighs them, and
+    // for all similar posts when there are more than one.
+    baseWeightHtml(design, connections, base) {
+      const plate = connections && connections.base && connections.base.plate;
+      if (base.special || !plate || !Number.isFinite(Number(plate.totalKg))) return "";
+      const supply = connections.supply;
+      const many = supply && supply.posts > 1 ? ` · ${this.number(supply.posts, 0)} posts: ${this.number(supply.baseWeight_kg, 2)} kg` : "";
+      const two = Number(plate.stiffCount) === 2;
+      return `<div><dt>Base connection weight</dt><dd><strong>${this.number(plate.totalKg, 2)} kg</strong>${many}<br><small>plate ${this.number(plate.plateKg, 2)} + stiffener${two ? "s" : ""} ${this.number(plate.stiffKg, 2)} kg, ${this.escape(base.name)} for ${this.escape(design.selected.section.name)}</small></dd></div>`;
     },
 
     // The detail drawing of the base connection (owner, 27 Nov 2026): the

@@ -188,7 +188,21 @@ assert(near(special.base.weight_kg, 2.299) && special.base.boltSku === "KM12/100
   const record = W.designReportService.buildReport(design, conn);
   assert(record.includes("5. Cantilever base connection type") && record.includes("6. Windpost weight and supplied ties"), "base type is section 5, weights move to 6");
   assert(record.includes(`<strong>${summary.name}</strong>`) && record.includes(`${summary.capacity_kNm.toFixed(3).replace(/0$/, "")}`), "type name and capacity printed");
-  assert(!/bolt|anchor|RGM|stiffener|kg<\/td><td>.*plate/i.test(record), "no bolts, anchors or plate details in the record");
+  assert(!/bolt|anchor|RGM/i.test(record), "no bolts or anchors in the record");
+  // Owner, 2 Dec 2026: the weight of the base connection type is shown, as the
+  // engine weighs it: plate (right side + 6 + 6 + a) x width x t and the
+  // stiffener (H1 x L1 + H2 x L2 / 2) x t, each x 8185 kg/m3, rounded up to 0.01 kg.
+  const bw = conn.base.plate, row = W.connectionsDatabase.basePlates.find((q) => q.code === summary.name);
+  const plateHand = Math.ceil((row.plateLen_mm + 12 + 95) * row.plateWid_mm * row.plateThk_mm * 8.185e-6 * 100 - 1e-7) / 100;
+  const stiffHand = Math.ceil((row.stiffH1_mm * row.stiffL1_mm + 0.5 * row.stiffH2_mm * row.stiffL2_mm) * row.stiffThk_mm * 8.185e-6 * 100 - 1e-7) / 100;
+  assert(near(bw.plateKg, plateHand) && near(bw.stiffKg, stiffHand) && near(bw.totalKg, plateHand + stiffHand, 1e-9),
+    `${summary.name} on UP 95x60x6: plate ${plateHand} + stiffener ${stiffHand} kg by hand`);
+  assert(record.includes(`Base connection weight, ${summary.name} for UP 95x60x6`) &&
+    record.includes(`${bw.plateKg.toFixed(2)} + ${bw.stiffKg.toFixed(2)} = ${bw.totalKg.toFixed(2)} kg`), "the record works out the base connection weight");
+  assert(record.includes(`Base connection ${summary.name} (plate + stiffener)`) && record.includes("Post + base connection"),
+    "the supply table carries the base connection and the total");
+  const special = W.designReportService.buildReport(design, cant("U", up95, "tipPointLoad", 2200, 12));
+  assert(!special.includes("Base connection weight") && !special.includes("Post + base connection"), "special design: no standard weight");
 }
 
 // ---- report carries the weights, not the fixings ---------------------------
