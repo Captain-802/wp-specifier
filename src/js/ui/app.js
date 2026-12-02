@@ -256,7 +256,7 @@
         fill(base, [{ value: "", label: engine.CANTILEVER_BASE_AUTO }], false);
         head.disabled = true; base.disabled = true;
         headNote.textContent = "A cantilever post has no head connection.";
-        baseNote.textContent = "Standard plate type (U-A to U-G / L-A to L-G) chosen by the base moment; anchors RGM 12.";
+        baseNote.textContent = "Standard plate type (U-A to U-G / L-A to L-F) chosen by the base moment; anchors RGM 12.";
       } else {
         const heads = engine.listFixings(type, support, "top");
         const bases = engine.listFixings(type, support, "bottom");
@@ -675,7 +675,7 @@
     },
 
     // Cantilever posts: which base connection type to use (U-A ... U-G,
-    // L-A ... L-G) and its moment capacity - the type name only; the plate
+    // L-A ... L-F) and its moment capacity - the type name only; the plate
     // design, drawings and anchors stay switched off.
     cantileverBaseHtml(design, connections) {
       const engine = windpost.connectionSelectionEngine;

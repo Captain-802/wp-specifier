@@ -112,7 +112,7 @@ check("3D cantilever baseplate uses the designed datum and dimensions", () => {
   assert.strictEqual(geometry.embedment_mm, 90);
   assert.strictEqual(geometry.weldProjection_mm, 6);
   assert.strictEqual(geometry.startY_mm, -66);
-  // L-B to the owner's right-side table (27 Nov 2026): 78 + 110 + 55 = 243
+  // L-A (the old L-B, renamed 2 Dec 2026) to the owner's right-side table (27 Nov 2026): 78 + 110 + 55 = 243
   assert.strictEqual(geometry.endY_mm, 243);
   assert.strictEqual(geometry.overallLength_mm, 309);
   assert.strictEqual(geometry.width_mm, 200);
@@ -421,7 +421,7 @@ check("cantilever baseplate reproduces the main selector pipeline", () => {
   assert.strictEqual(result.baseShear_kN, 6.75);
   assert.strictEqual(result.design.nRow, 2);
   assert.strictEqual(result.design.nCol, 2);
-  // L-B to the owner's right-side table (27 Nov 2026): 78 + 110 + 55
+  // L-A (the old L-B, renamed 2 Dec 2026) to the owner's right-side table (27 Nov 2026): 78 + 110 + 55
   assert.strictEqual(result.design.edge, 78);
   assert.strictEqual(result.design.pitch, 110);
   assert.strictEqual(result.design.tp, 8);

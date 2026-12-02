@@ -345,7 +345,7 @@
   }
 
   // The cantilever base connection TYPE only (owner, 27 Nov 2026): the type
-  // name (U-A ... U-G, L-A ... L-G, or special design past the last one), its
+  // name (U-A ... U-G, L-A ... L-F, or special design past the last one), its
   // moment capacity and the base moment that chose it - M = W.H/2 for a UDL,
   // W.H for a top point load, W the post's final ULS capacity. The plate
   // design, drawings, anchors and weights stay switched off. Null for a

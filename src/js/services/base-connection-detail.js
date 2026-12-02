@@ -13,7 +13,7 @@
   //   overlaps(model)                  -> [] when every figure is clear
   //
   // plate = a basePlates row of the connection library (U-A ... U-G, L-A ...
-  // L-G), section = the windpost section. Full size, millimetres. X along the plate from the
+  // L-F), section = the windpost section. Full size, millimetres. X along the plate from the
   // inner-leaf / concrete edge (X = 0, the INSIDE LEAF line) toward the bolts;
   // elevation Z up from the top of the plate; plan Y across the plate.
   // Pure: no DOM.
@@ -309,7 +309,8 @@
   }
 
   // ---- L connection detail -------------------------------------------------------
-  // As the owner's L-A plan and elevation: the long leg lies along the plate on
+  // As the owner's L plan and elevation (drawn for the type then called L-A,
+  // removed 2 Dec 2026; its rules hold for every L type): the long leg lies along the plate on
   // the stiffener's top face and ends the L embedment inside the inner leaf,
   // the short leg is at the cavity end; one centre stiffener from 50 short of
   // the leg's end to the plate end.

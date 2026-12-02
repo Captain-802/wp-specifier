@@ -56,12 +56,12 @@ Pick a windpost and its ties:
   next suitable sections, the tie schedule, post weights and a printable
   calculation record.
 - **Cantilever base connection type** — for a cantilever U or L post, the
-  base connection type to use (U-A … U-G, L-A … L-G, or special design past
+  base connection type to use (U-A … U-G, L-A … L-F, or special design past
   the last one) and its moment capacity, chosen as the first type whose
   capacity covers M = W·H/2 (UDL) or W·H (top point load), W the final ULS
   capacity. For a U or L post the page also shows the **connection view**
   (elevation and plan of that type for the selected post, laid out as the
-  office's U-F / U-G / L-A details) and downloads it as a **DXF** on the
+  office's U-F / U-G / L details) and downloads it as a **DXF** on the
   office CAD layers with true dimensions; the drawing prints in the
   calculation record.
 

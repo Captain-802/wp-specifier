@@ -108,16 +108,16 @@ assert(uHeavy.head.boltSku === "KM12RES  RG M12 x 160 mm", "a 20 kN post moves t
 // ---- cantilever plate type by moment (W.H for point load, W.H/2 for UDL) ---
 const lp150 = W.lSectionDatabase.sections.find((s) => s.name === "LP 150x70x6");
 const cantPoint = C.select({ type: "L", supportCondition: "cantilever", loadType: "tipPointLoad", length_mm: 1500, section: lp150, finalCapacity_kN: 4, numberOfTies: 6 });
-assert(near(cantPoint.base.moment_kNm, 6.0) && cantPoint.base.code === "L-D", "L cantilever, 4 kN point at 1.5 m: M = 6.0 kNm -> plate L-D");
-assert(cantPoint.base.boltCount === 6 && cantPoint.base.boltSku === "KM12RES  RG M12 x 160 mm", "L-D carries 6 RGM 12 anchors");
-// Owner (27 Nov 2026): L-D right side 333 and 200 wide (L-A..L-D 200, L-E..L-G 220): plate 399 x 200 x 8 for LP 150.
-assert(near(cantPoint.base.weight_kg, 6.49, 1e-9), "L-D plate + stiffener for LP 150x70x6 = 6.49 kg (varies with section depth)");
+assert(near(cantPoint.base.moment_kNm, 6.0) && cantPoint.base.code === "L-C", "L cantilever, 4 kN point at 1.5 m: M = 6.0 kNm -> plate L-C");
+assert(cantPoint.base.boltCount === 6 && cantPoint.base.boltSku === "KM12RES  RG M12 x 160 mm", "L-C carries 6 RGM 12 anchors");
+// Owner (27 Nov 2026): right side 333 and 200 wide (L-C since the 2 Dec 2026 rename; L-A..L-C 200, L-D..L-F 220): plate 399 x 200 x 8 for LP 150.
+assert(near(cantPoint.base.weight_kg, 6.49, 1e-9), "L-C plate + stiffener for LP 150x70x6 = 6.49 kg (varies with section depth)");
 assert(!cantPoint.head.applicable && cantPoint.head.weight_kg === 0, "cantilever posts have no head connection");
 const cantUdl = C.select({ type: "L", supportCondition: "cantilever", loadType: "udl", length_mm: 1500, section: lp150, finalCapacity_kN: 4, numberOfTies: 6 });
-assert(near(cantUdl.base.moment_kNm, 3.0) && cantUdl.base.code === "L-B", "same load as UDL: M = 3.0 kNm -> plate L-B");
+assert(near(cantUdl.base.moment_kNm, 3.0) && cantUdl.base.code === "L-A", "same load as UDL: M = 3.0 kNm -> plate L-A (3.16)");
 const lp125 = W.lSectionDatabase.sections.find((s) => s.name === "LP 125x70x4");
-const bp = C.basePlateWeight(W.connectionsDatabase.basePlates.find((p) => p.code === "L-G"), lp125);
-assert(near(bp.totalKg, 11.8), "L-G plate for LP 125x70x4 weighs 11.80 kg (right side 463)");
+const bp = C.basePlateWeight(W.connectionsDatabase.basePlates.find((p) => p.code === "L-F"), lp125);
+assert(near(bp.totalKg, 11.8), "L-F plate for LP 125x70x4 weighs 11.80 kg (right side 463)");
 // U-G: 240 wide, two stiffeners 125 high, 10 thick (owner's drawings).
 const ug = C.basePlateWeight(W.connectionsDatabase.basePlates.find((p) => p.code === "U-G"), W.uSectionDatabase.sections.find((s) => s.name === "UP 120x80x8"));
 assert(near(ug.plateKg, 13.66) && near(ug.stiffKg, 8.79) && near(ug.totalKg, 22.45) && ug.plateLength_mm === 695, "U-G on UP 120x80x8: plate 695 x 240 x 10 = 13.66 kg + two stiffeners from the post rear 8.79 kg = 22.45 kg");
@@ -160,7 +160,8 @@ assert(near(special.base.weight_kg, 2.299) && special.base.boltSku === "KM12/100
     .filter((p) => p.family === family && Number.isFinite(p.capacity_kNm))
     .map((p) => `${p.code} ${p.capacity_kNm}`).join(", ");
   assert(ladder("U") === "U-A 2.376, U-B 3.432, U-C 4.55, U-D 5.14, U-E 6.138, U-F 7.8, U-G 13.56", ladder("U"));
-  assert(ladder("L") === "L-A 2.7, L-B 3.16, L-C 4.75, L-D 6.138, L-E 7.7, L-F 10.56, L-G 11.35", ladder("L"));
+  // owner, 2 Dec 2026: L-A (2.7) removed, L-B..L-G renamed L-A..L-F
+  assert(ladder("L") === "L-A 3.16, L-B 4.75, L-C 6.138, L-D 7.7, L-E 10.56, L-F 11.35", ladder("L"));
 
   const up95 = W.uSectionDatabase.sections.find((s) => s.name === "UP 95x60x6");
   const cant = (type, section, loadType, H, Wk) => C.select({ type, supportCondition: "cantilever", loadType, length_mm: H, section, finalCapacity_kN: Wk, numberOfTies: 5 });
@@ -170,9 +171,9 @@ assert(near(special.base.weight_kg, 2.299) && special.base.boltSku === "KM12/100
   assert(ub.name === "U-B" && ub.capacity_kNm === 3.432 && near(ub.moment_kNm, 3.0) && ub.momentRule === "W·H/2", JSON.stringify(ub));
   assert(at("U", up95, "udl", 1000, 4.752).name === "U-A", "M = 2.376 exactly stays U-A");
   assert(at("U", up95, "udl", 1000, 4.76).name === "U-B", "just over 2.376 moves to U-B");
-  // M = W.H (point load): 2 kN x 1.35 m = 2.70 -> L-A (2.70).
+  // M = W.H (point load): 2 kN x 1.35 m = 2.70 -> L-A (3.16), the smallest L type.
   const la = at("L", lp150, "tipPointLoad", 1350, 2);
-  assert(la.name === "L-A" && la.capacity_kNm === 2.7 && la.momentRule === "W·H", JSON.stringify(la));
+  assert(la.name === "L-A" && la.capacity_kNm === 3.16 && la.momentRule === "W·H", JSON.stringify(la));
   // Past the last type: special design, the largest type named.
   const sd = at("U", up95, "tipPointLoad", 2200, 12);
   assert(sd.special && sd.name === "Special design" && sd.largestCode === "U-G" && sd.largestCapacity_kNm === 13.56, JSON.stringify(sd));

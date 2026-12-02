@@ -2,7 +2,7 @@
 require("./_parked-paths.js");
 
 // The cantilever base-plate designer must reproduce the standard plate types
-// (U-A..U-G / L-A..L-G from the connection library) wherever those types pass
+// (U-A..U-G / L-A..L-F from the connection library) wherever those types pass
 // the full check set, and must stay within the standard practice (200/220 wide,
 // 8/10 thick, pitch <= 150) when it auto-sizes.
 
@@ -40,13 +40,14 @@ function assert(condition, message) {
 // Types whose standard geometry does not satisfy every check at the top of
 // their band (documented deviations, kept in the library as the owner's data).
 // With the owner's right-side table (27 Nov 2026: first row 78 from the
-// concrete edge, U-G 240 wide with two stiffeners) L-B and U-G pass; L-C's
+// concrete edge, U-G 240 wide with two stiffeners) L-A and U-G pass; L-B's
 // 95 mm stiffener is short of the T-section requirement (100 mm), and with
-// L-D at the owner's 200 width (27 Nov 2026, was 220) its 112 mm stiffener is
+// L-C at the owner's 200 width (27 Nov 2026, was 220) its 112 mm stiffener is
 // short of the 115 mm this checker asks for; the owner confirms 112 (27 Nov 2026).
+// (L types renamed 2 Dec 2026: L-A removed, L-B..L-G are now L-A..L-F.)
 const KNOWN_DEVIATIONS = {
-  "L-C": "stiffener (95 mm short of the T-section requirement)",
-  "L-D": "stiffener (112 mm short of the 115 mm needed at 200 wide)"
+  "L-B": "stiffener (95 mm short of the T-section requirement)",
+  "L-C": "stiffener (112 mm short of the 115 mm needed at 200 wide)"
 };
 
 let adopted = 0;

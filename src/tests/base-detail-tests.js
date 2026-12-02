@@ -68,7 +68,7 @@ check("every U and L type with every post of its family: no figure touches a lin
       n += 1;
     });
   });
-  assert.strictEqual(n, 7 * 40 + 7 * 52, "7 U types x 40 U posts, 7 L types x 52 L posts");
+  assert.strictEqual(n, 7 * 40 + 6 * 52, "7 U types x 40 U posts, 6 L types x 52 L posts (L-A removed, 2 Dec 2026)");
 });
 
 check("the overlap check catches a figure laid on a line", () => {
@@ -95,8 +95,12 @@ check("the DXF is AC1015 on the office layers, the dimensions are true dimension
   assert.strictEqual(new Set(handles).size, handles.length, "unique handles");
 });
 
-check("L-A with LP 125x70x6 carries every dimension of the owner's L-A detail", () => {
-  const m = D.detail(plate("L-A"), sec("LP 125x70x6"));
+// The owner's L drawing was of the type then called L-A (LP 125x70x6). The
+// type was removed on 2 Dec 2026 (L-B..L-G renamed L-A..L-F); its row is kept
+// here so the drawing rules stay checked against the owner's own figures.
+const OWNER_L_DRAWING = { family: "L", code: "L-A", capacity_kNm: 2.7, bolts: 4, anchor: "KM12RES  RG M12 x 160 mm", plateLen_mm: 233, plateThk_mm: 8, plateWid_mm: 200, stiffH1_mm: 75, stiffL1_mm: 50, stiffH2_mm: 75, stiffL2_mm: 143, stiffThk_mm: 8, firstRow_mm: 78, rowPitches_mm: [100], endEdge_mm: 55, stiffeners: 1, boltEdge_mm: 52 };
+check("the owner's L drawing (old L-A, LP 125x70x6) is reproduced dimension for dimension", () => {
+  const m = D.detail(OWNER_L_DRAWING, sec("LP 125x70x6"));
   const f = figures(m);
   // elevation: 125, 6 (leg), 50, 75, 6 (rear), 8 x2 (plate), 41 78 100 55
   // plan: 200 / 90 70 40 left, 6 6 under the leg, 50, 8 (stiffener), 52 44 52
@@ -138,15 +142,16 @@ check("the page draws the connection the selection chose: U and L types, not spe
 
 check("bolt positions across the width are the owner's: edge / stiffener face", () => {
   // owner, 27 Nov 2026: U-A..U-D 51 (200 wide), U-E 61 / 45 (220), U-F 60, U-G 40,
-  // L-A..L-D 52 / 44 (200), L-E..L-G 60 / 45 (220, 10 stiffener)
-  const want = { "U-A": 51, "U-D": 51, "U-E": 61, "U-F": 60, "U-G": 40, "L-A": 52, "L-D": 52, "L-E": 60, "L-F": 60, "L-G": 60 };
+  // L-A..L-C 52 / 44 (200), L-D..L-F 60 / 45 (220, 10 stiffener) - the L types
+  // renamed 2 Dec 2026 (old L-A removed), each keeping its own figures
+  const want = { "U-A": 51, "U-D": 51, "U-E": 61, "U-F": 60, "U-G": 40, "L-A": 52, "L-C": 52, "L-D": 60, "L-E": 60, "L-F": 60 };
   Object.entries(want).forEach(([code, edge]) => assert.strictEqual(plate(code).boltEdge_mm, edge, code));
   const ue = D.detail(plate("U-E"), sec("UP 95x60x6"));
   assert.strictEqual(ue.meta.Yb, 49);
   assert(figures(ue).includes("61") && figures(ue).includes("45"), "U-E: 61 from the edge, 45 from the stiffener");
-  const le = D.detail(plate("L-E"), sec("LP 125x70x6"));
+  const le = D.detail(plate("L-D"), sec("LP 125x70x6"));
   assert.strictEqual(le.meta.Yb, 50);
-  assert(figures(le).includes("60") && figures(le).includes("45"), "L-E: 60 from the edge, 45 from the stiffener");
+  assert(figures(le).includes("60") && figures(le).includes("45"), "L-D: 60 from the edge, 45 from the stiffener");
 });
 
 console.log(`\n${passed} base-detail checks passed.`);
