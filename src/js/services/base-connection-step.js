@@ -4,7 +4,8 @@
   // Cantilever base connection as a STEP file (owner, 11 Dec 2026): the
   // connection drawn on the page as a 3D model that opens in any CAD program
   // (an AP214 assembly of solids): the post (500 mm stub), the base plate with
-  // its holes, the stiffener(s) and the concrete under the plate, each a named
+  // its holes, the stiffener(s), the anchors (owner, 11 Dec 2026: stud, washer
+  // and hex nut in every hole) and the concrete under the plate, each a named
   // part, coloured. Same geometry as the 2D details:
   //   X along the plate, X = 0 the INSIDE LEAF line (the concrete edge)
   //   Y up, Y = 0 the top of the plate
@@ -23,7 +24,9 @@
   const CONC_SIDE = 100;            // concrete beyond each long edge of the plate
   const REAR = 6;                   // plate behind the post
   const HOLE_R = 7;                 // 14 mm holes
-  const COLOURS = { post: [0.62, 0.66, 0.72], plate: [0.45, 0.52, 0.62], stiffener: [0.45, 0.52, 0.62], concrete: [0.78, 0.78, 0.75] };
+  const COLOURS = { post: [0.62, 0.66, 0.72], plate: [0.45, 0.52, 0.62], stiffener: [0.45, 0.52, 0.62], anchors: [0.30, 0.32, 0.36], concrete: [0.78, 0.78, 0.75] };
+  // the anchors as the 2D details draw them (M12 stud 160 long, 10 above the nut)
+  const ANCHOR = { d: 12, washerD: 24, washerT: 2.5, nutW: 20, nutH: 10, protrude: 10, length: 160 };
 
   // ---- 2D loops of lines and arcs ----------------------------------------------
   const L = (a, b) => ({ arc: false, a, b });
@@ -75,7 +78,8 @@
     return {
       c: o.clearance != null ? o.clearance : (D && D.clearance ? D.clearance() : 6),
       emb: o.embedment != null ? o.embedment : (D && D.lEmbedment ? D.lEmbedment() : 90),
-      post: o.postLength || POST_LENGTH
+      post: o.postLength || POST_LENGTH,
+      anchor: (D && D.STD && D.STD.anchor) || ANCHOR
     };
   }
 
@@ -109,7 +113,23 @@
   }
 
   // prism: loops in a frame's (s, t) plane from origin o, extruded `depth` along e1 x e2
-  const prism = (frame, origin, depth, outer, holes) => ({ e1: frame.e1, e2: frame.e2, origin, depth, outer: ccw(outer), holes: (holes || []).map(cw) });
+  const prism = (frame, origin, depth, outer, holes, label) => ({ e1: frame.e1, e2: frame.e2, origin, depth, outer: ccw(outer), holes: (holes || []).map(cw), label });
+
+  // one anchor in a hole at plan (x, y): the stud through the plate into the
+  // concrete, the washer on the plate and the hex nut (flats facing X, as the
+  // elevation shows them 20 wide), washer and nut bored for the stud
+  function anchorPrisms(A, x, y, k) {
+    const top = A.washerT + A.nutH + A.protrude, R = A.nutW / Math.sqrt(3);
+    const hex = [0, 1, 2, 3, 4, 5].map((i) => {
+      const t = (30 + 60 * i) * Math.PI / 180;
+      return [x + R * Math.cos(t), y + R * Math.sin(t)];
+    });
+    return [
+      prism(PLAN, [0, top - A.length, 0], A.length, circle(x, y, A.d / 2), [], `stud ${k}`),
+      prism(PLAN, [0, 0, 0], A.washerT, circle(x, y, A.washerD / 2), [circle(x, y, A.d / 2)], `washer ${k}`),
+      prism(PLAN, [0, A.washerT, 0], A.nutH, poly(hex), [circle(x, y, A.d / 2)], `nut ${k}`)
+    ];
+  }
 
   function parts(plate, section, options) {
     const p = plate, s = sectionOf(section), o = settings(options);
@@ -141,6 +161,10 @@
       stiff = [prism(ELEV, [0, 0, s.b / 2], ts, prof), prism(ELEV, [0, 0, -s.b / 2 - ts], ts, prof)];
     }
     out.push({ role: "stiffener", name: `${name} ${two ? "stiffeners" : "stiffener"}`, colour: COLOURS.stiffener, prisms: stiff });
+    // the anchors, one in every hole
+    const anchors = [];
+    rows.forEach((x) => [Yb, -Yb].forEach((y) => anchors.push(...anchorPrisms(o.anchor, x, y, anchors.length / 3 + 1))));
+    out.push({ role: "anchors", name: `${name} anchors`, colour: COLOURS.anchors, prisms: anchors });
     // the concrete under the plate, from the INSIDE LEAF line
     const beyond = isL ? 180 : 15;
     out.push({ role: "concrete", name: `${name} concrete`, colour: COLOURS.concrete,
@@ -243,6 +267,9 @@
     return w.add(`MANIFOLD_SOLID_BREP(${str(name)},${shell})`);
   }
 
+  // a solid's name: the part's, numbered when the part holds several solids
+  const solidName = (part, q, k) => (q.label ? `${part.name} ${q.label}` : part.prisms.length > 1 ? `${part.name} ${k + 1}` : part.name);
+
   function toStep(list, title, options) {
     if (options && options.singlePart) return toStepPart(list, title);
     const w = writer();
@@ -275,7 +302,7 @@
     const stats = { solids: 0, faces: 0, edges: 0, vertices: 0, loops: 0, genus: 0 };
     list.forEach((part, i) => {
       const pr = product(part.name, part.name);
-      const breps = part.prisms.map((q, k) => brep(w, q, part.prisms.length > 1 ? `${part.name} ${k + 1}` : part.name, stats));
+      const breps = part.prisms.map((q, k) => brep(w, q, solidName(part, q, k), stats));
       const origin = w.axis(O, Z, X);
       const rep = w.add(`ADVANCED_BREP_SHAPE_REPRESENTATION(${str(part.name)},(${breps.concat([origin]).join(",")}),${ctx})`);
       w.add(`SHAPE_DEFINITION_REPRESENTATION(${pr.pds},${rep})`);
@@ -298,7 +325,7 @@
     const head = [
       "ISO-10303-21;",
       "HEADER;",
-      `FILE_DESCRIPTION(('Cantilever base connection: post, base plate, stiffener and concrete'),'2;1');`,
+      `FILE_DESCRIPTION(('Cantilever base connection: post, base plate, stiffener, anchors and concrete'),'2;1');`,
       `FILE_NAME(${str(file + ".step")},${str(now)},(''),(''),'Windpost Select','Windpost Select','');`,
       "FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));",
       "ENDSEC;",
@@ -328,7 +355,7 @@
     const pds = w.add(`PRODUCT_DEFINITION_SHAPE('','',${pd})`);
     const stats = { solids: 0, faces: 0, edges: 0, vertices: 0, loops: 0, genus: 0 };
     const breps = [];
-    list.forEach((part) => part.prisms.forEach((q, k) => breps.push(brep(w, q, part.prisms.length > 1 ? `${part.name} ${k + 1}` : part.name, stats))));
+    list.forEach((part) => part.prisms.forEach((q, k) => breps.push(brep(w, q, solidName(part, q, k), stats))));
     const rep = w.add(`ADVANCED_BREP_SHAPE_REPRESENTATION(${str(title)},(${breps.concat([w.axis([0, 0, 0], [0, 0, 1], [1, 0, 0])]).join(",")}),${ctx})`);
     w.add(`SHAPE_DEFINITION_REPRESENTATION(${pds},${rep})`);
     const head = ["ISO-10303-21;", "HEADER;", "FILE_DESCRIPTION(('Cantilever base connection'),'2;1');",
@@ -356,6 +383,6 @@
     return { name: title.replace(/[^A-Za-z0-9.]+/g, "-") + ".step", text: r.text, parts: list, stats: r.stats };
   }
 
-  windpost.baseConnectionStep = Object.freeze({ POST_LENGTH, parts, toStep, check, forConnection, area, rowsOf });
+  windpost.baseConnectionStep = Object.freeze({ POST_LENGTH, ANCHOR, parts, toStep, check, forConnection, area, rowsOf });
   if (typeof module !== "undefined" && module.exports) module.exports = windpost.baseConnectionStep;
 })(typeof window !== "undefined" ? window : globalThis);

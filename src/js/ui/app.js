@@ -744,8 +744,8 @@
     },
 
     // The connection as a 3D STEP model (owner, 11 Dec 2026): post, base plate
-    // with holes, stiffener(s) and concrete, an assembly that opens in any CAD
-    // program; the same geometry as the DXF.
+    // with holes, stiffener(s), stud, washer and nut in every hole, and concrete,
+    // an assembly that opens in any CAD program; the same geometry as the DXF.
     downloadBaseStep() {
       const design = this.lastDesign, connections = this.lastConnections;
       const detail = windpost.baseConnectionDetail, step = windpost.baseConnectionStep;

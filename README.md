@@ -65,7 +65,8 @@ Pick a windpost and its ties:
   office CAD layers with true dimensions; the drawing prints in the
   calculation record. **Download STEP (3D)** gives the same connection as a
   3D model (an assembly of solids: the post as a 500 mm stub, the base plate with
-  its holes, the stiffener(s) and the concrete) that opens in any CAD program.
+  its holes, the stiffener(s), an M12 stud, washer and hex nut in every hole,
+  and the concrete) that opens in any CAD program.
 
 Detailing, base-plate design, bolts and connection details are not in this
 release, and none of that code is in the file: it is parked in the working
