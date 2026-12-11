@@ -48,6 +48,8 @@
       document.getElementById("close-details").addEventListener("click", () => this.hideDetails());
       const viewDxf = document.getElementById("base-view-download");
       if (viewDxf) viewDxf.addEventListener("click", () => this.downloadBaseDetail());
+      const viewStep = document.getElementById("base-view-step");
+      if (viewStep) viewStep.addEventListener("click", () => this.downloadBaseStep());
       document.getElementById("print-report").addEventListener("click", () => this.downloadPdf());
       // The detailing tab is switched off for this release, so it may be absent.
       if (this.detailingTab) {
@@ -597,6 +599,8 @@
       document.getElementById("download-pdf").addEventListener("click", () => this.downloadPdf());
       const baseDxf = document.getElementById("download-base-dxf");
       if (baseDxf) baseDxf.addEventListener("click", () => this.downloadBaseDetail());
+      const baseStep = document.getElementById("download-base-step");
+      if (baseStep) baseStep.addEventListener("click", () => this.downloadBaseStep());
       this.renderConnectionView(design, connections);
       document.getElementById("detailed-report").innerHTML = buildReport(design, connections);
       document.getElementById("detailed-section").classList.add("hidden");
@@ -718,7 +722,7 @@
       const section = design.selected.section;
       if (base.special) return `<p class="base-detail-note">Special design: no standard detail drawing.</p>`;
       if ((section.type !== "U" && section.type !== "L") || !windpost.baseConnectionDetail) return "";
-      return `<div class="base-detail-actions"><button class="secondary-button small" type="button" id="download-base-dxf">Download base connection DXF</button>
+      return `<div class="base-detail-actions"><button class="secondary-button small" type="button" id="download-base-dxf">Download base connection DXF</button><button class="secondary-button small" type="button" id="download-base-step">Download STEP (3D)</button>
             <small>Elevation and plan of ${this.escape(base.name)} for ${this.escape(section.name)}, on the office CAD layers.</small></div>`;
     },
 
@@ -736,6 +740,24 @@
         this.downloadText(name, text, "application/dxf");
       } catch (error) {
         this.setProjectStatus(`The detail drawing could not be made: ${error.message}`, true);
+      }
+    },
+
+    // The connection as a 3D STEP model (owner, 11 Dec 2026): post, base plate
+    // with holes, stiffener(s) and concrete, an assembly that opens in any CAD
+    // program; the same geometry as the DXF.
+    downloadBaseStep() {
+      const design = this.lastDesign, connections = this.lastConnections;
+      const detail = windpost.baseConnectionDetail, step = windpost.baseConnectionStep;
+      if (!design || !connections || !detail || !step) return;
+      const section = design.selected.section;
+      try {
+        const r = detail.forSelection(connections, section);
+        if (!r.ok) return;
+        const out = step.forConnection(r.plate, section);
+        this.downloadText(out.name, out.text, "application/step");
+      } catch (error) {
+        this.setProjectStatus(`The 3D model could not be made: ${error.message}`, true);
       }
     },
 

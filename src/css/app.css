@@ -482,3 +482,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
 .report-figure svg { display: block; width: 100%; height: auto; max-height: 235mm; }
 .report-figure figcaption { margin-top: 6px; font-size: 11px; color: var(--muted); text-align: center; }
 @media print { .connection-view { display: none !important; } }
+
+/* STEP (3D) beside the DXF download */
+.connection-view-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.base-detail-actions #download-base-step { margin-left: 6px; }

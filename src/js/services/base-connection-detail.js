@@ -880,6 +880,6 @@
     return { ok: true, base, plate, model: memo.model };
   }
 
-  windpost.baseConnectionDetail = Object.freeze({ LAYERS, ROLE, DIM, STD, detail, forSelection, toDxf, toSvg, overlaps, dimGeom, textW });
+  windpost.baseConnectionDetail = Object.freeze({ clearance, lEmbedment, LAYERS, ROLE, DIM, STD, detail, forSelection, toDxf, toSvg, overlaps, dimGeom, textW });
   if (typeof module !== "undefined" && module.exports) module.exports = windpost.baseConnectionDetail;
 })(typeof window !== "undefined" ? window : globalThis);
