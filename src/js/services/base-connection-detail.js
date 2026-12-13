@@ -93,6 +93,30 @@
   }
 
   // ---- the model ---------------------------------------------------------------
+  // U post turned 180 degrees (owner, 13 Dec 2026: "a tick option so it will export it
+  // facing the other way ... it shall not change any geometry"): the plan shows the
+  // post's web along the other long edge of the plate and its flange tips along this
+  // one. Nothing else moves: the post sits in the same box, the elevation looks the
+  // same and every dimension keeps its value and place. One setting for the page,
+  // every drawing and export of a U connection, the record and the STEP model.
+  let turned = false;
+  function setUTurned(value) { turned = !!value; }
+  function uTurned() { return turned; }
+  // mirror plan entities about the plate's centre line y0; a text's spots are mirrored
+  // only inside the post (|y - y0| <= half), its spots beside the plate stay
+  function mirrorPlan(ents, y0, half) {
+    const f = (y) => 2 * y0 - y;
+    ents.forEach((e) => {
+      if (e.t === "line") { e.y1 = f(e.y1); e.y2 = f(e.y2); }
+      else if (e.t === "poly") e.pts = e.pts.map((q) => (q.b ? { ...q, y: f(q.y), b: -q.b } : { ...q, y: f(q.y) }));
+      else if (e.t === "circle") e.y = f(e.y);
+      else if (e.t === "text") {
+        e.y = f(e.y);
+        if (e.auto) e.auto = e.auto.map((sp) => (Math.abs(sp[1] - y0) <= half ? [sp[0], f(sp[1])].concat(sp.slice(2)) : sp));
+      }
+    });
+  }
+
   function newModel(meta) {
     const ents = [], dims = [];
     return {
@@ -223,6 +247,7 @@
     m.meta.planOrigin = { x: P.ox, y: P.oy };
     // plate
     m.poly(ROLE.steel, [{ x: px(xPlate0), y: py(B / 2) }, { x: px(R), y: py(B / 2) }, { x: px(R), y: py(-B / 2) }, { x: px(xPlate0), y: py(-B / 2) }], true);
+    const turnFrom = m.ents.length;               // the post and the stiffeners at it
     // post: web along the top (Y = b/2), flanges down to the tips (Y = -b/2)
     const T = Math.tan(Math.PI / 8);
     const yW = b / 2, yTip = -b / 2;
@@ -252,6 +277,9 @@
       m.line(ROLE.steel, px(xFront), py(ts / 2), px(R), py(ts / 2));
       m.line(ROLE.steel, px(xFront), py(-ts / 2), px(R), py(-ts / 2));
     }
+    const turn = options.turned != null ? !!options.turned : turned;
+    m.meta.turned = turn;
+    if (turn) mirrorPlan(m.ents.slice(turnFrom), P.oy, b / 2);
     // holes
     rows.forEach((x) => { m.circle(ROLE.anchor, px(x), py(Yb), STD.hole / 2); m.circle(ROLE.anchor, px(x), py(-Yb), STD.hole / 2); });
     // INSIDE LEAF line and its name
@@ -875,11 +903,11 @@
     const db = windpost.connectionsDatabase;
     const plate = db && db.basePlates.find((p) => p.code === base.code);
     if (!plate || !section || (section.type !== "U" && section.type !== "L") || plate.family !== section.type) return { ok: false, reason: "none", base };
-    const key = JSON.stringify([plate, section.name, section.a_mm, section.b_mm, section.t_mm, section.innerRadius_mm, clearance(), lEmbedment()]);
+    const key = JSON.stringify([plate, section.name, section.a_mm, section.b_mm, section.t_mm, section.innerRadius_mm, clearance(), lEmbedment(), turned]);
     if (!memo || memo.key !== key) memo = { key, model: detail(plate, section) };
     return { ok: true, base, plate, model: memo.model };
   }
 
-  windpost.baseConnectionDetail = Object.freeze({ clearance, lEmbedment, LAYERS, ROLE, DIM, STD, detail, forSelection, toDxf, toSvg, overlaps, dimGeom, textW });
+  windpost.baseConnectionDetail = Object.freeze({ clearance, lEmbedment, setUTurned, uTurned, LAYERS, ROLE, DIM, STD, detail, forSelection, toDxf, toSvg, overlaps, dimGeom, textW });
   if (typeof module !== "undefined" && module.exports) module.exports = windpost.baseConnectionDetail;
 })(typeof window !== "undefined" ? window : globalThis);

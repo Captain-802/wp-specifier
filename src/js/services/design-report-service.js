@@ -138,7 +138,7 @@
     const r = D && D.forSelection ? D.forSelection(c, design.selected.section) : null;
     if (!r || !r.ok) return "";
     return `<figure class="report-figure">${D.toSvg(r.model, { page: true })}
-            <figcaption>${escapeHtml(base.name)} for ${escapeHtml(design.selected.section.name)}: elevation and plan</figcaption></figure>`;
+            <figcaption>${escapeHtml(base.name)} for ${escapeHtml(design.selected.section.name)}: elevation and plan${r.model.meta.turned ? ", post turned 180°" : ""}</figcaption></figure>`;
   }
 
   function connectionsSection(c, number) {

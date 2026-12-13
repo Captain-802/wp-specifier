@@ -79,7 +79,9 @@
       c: o.clearance != null ? o.clearance : (D && D.clearance ? D.clearance() : 6),
       emb: o.embedment != null ? o.embedment : (D && D.lEmbedment ? D.lEmbedment() : 90),
       post: o.postLength || POST_LENGTH,
-      anchor: (D && D.STD && D.STD.anchor) || ANCHOR
+      anchor: (D && D.STD && D.STD.anchor) || ANCHOR,
+      // the U post turned 180 degrees, as the page's tick turns the drawings
+      turned: o.turned != null ? !!o.turned : !!(D && D.uTurned && D.uTurned())
     };
   }
 
@@ -96,6 +98,11 @@
       L([xR + t, yW - t - ri], [xR + t, yT]), L([xR + t, yT], [xR, yT])
     ];
   }
+  // the loop mirrored across the plate's centre line (y -> -y), arcs turned the other way
+  const mirrorLoop = (loop) => loop.map((g) => {
+    const m = (q) => [q[0], -q[1]];
+    return g.arc ? A(m(g.a), m(g.b), m(g.c), !g.ccw) : L(m(g.a), m(g.b));
+  });
   function lPostLoop(s, emb, ts) {
     const a = s.a, b = s.b, t = s.t, ri = s.ri, ro = ri + t;
     const xE = emb, xR = emb - a, yI = ts / 2, yO = ts / 2 + t, yT = yO - b;
@@ -143,7 +150,7 @@
     const out = [];
     // the post, standing on the plate
     out.push({ role: "post", name: `${name} post ${s.name}`.trim(), colour: COLOURS.post,
-      prisms: [prism(PLAN, [0, 0, 0], o.post, isL ? lPostLoop(s, o.emb, ts) : uPostLoop(s, o.c))] });
+      prisms: [prism(PLAN, [0, 0, 0], o.post, isL ? lPostLoop(s, o.emb, ts) : (o.turned ? mirrorLoop(uPostLoop(s, o.c)) : uPostLoop(s, o.c)))] });
     // the base plate, under Y = 0, with its holes
     const holes = [];
     rows.forEach((x) => { holes.push(circle(x, Yb, HOLE_R)); holes.push(circle(x, -Yb, HOLE_R)); });
@@ -378,7 +385,8 @@
 
   function forConnection(plate, section, options) {
     const list = parts(plate, section, options);
-    const title = `${plate.name || plate.code} ${section.name || ""} base connection`.replace(/\s+/g, " ").trim();
+    const turned = plate.family === "U" && settings(options).turned;
+    const title = `${plate.name || plate.code} ${section.name || ""} base connection${turned ? " turned" : ""}`.replace(/\s+/g, " ").trim();
     const r = toStep(list, title);
     return { name: title.replace(/[^A-Za-z0-9.]+/g, "-") + ".step", text: r.text, parts: list, stats: r.stats };
   }

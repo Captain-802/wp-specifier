@@ -519,7 +519,7 @@
       const r = design && D && D.forSelection ? D.forSelection(connections, design.selected.section) : null;
       if (!r || !r.ok) { view.classList.add("hidden"); figure.innerHTML = ""; return; }
       document.getElementById("connection-view-title").textContent =
-        `${r.base.name} for ${design.selected.section.name}: elevation and plan`;
+        `${r.base.name} for ${design.selected.section.name}: elevation and plan${r.model.meta.turned ? ", post turned 180°" : ""}`;
       figure.innerHTML = D.toSvg(r.model, { page: true });
       view.classList.remove("hidden");
     },
@@ -601,6 +601,8 @@
       if (baseDxf) baseDxf.addEventListener("click", () => this.downloadBaseDetail());
       const baseStep = document.getElementById("download-base-step");
       if (baseStep) baseStep.addEventListener("click", () => this.downloadBaseStep());
+      const turnBox = document.getElementById("base-turn-u");
+      if (turnBox) turnBox.addEventListener("change", () => this.setUTurned(turnBox.checked));
       this.renderConnectionView(design, connections);
       document.getElementById("detailed-report").innerHTML = buildReport(design, connections);
       document.getElementById("detailed-section").classList.add("hidden");
@@ -722,7 +724,7 @@
       const section = design.selected.section;
       if (base.special) return `<p class="base-detail-note">Special design: no standard detail drawing.</p>`;
       if ((section.type !== "U" && section.type !== "L") || !windpost.baseConnectionDetail) return "";
-      return `<div class="base-detail-actions"><button class="secondary-button small" type="button" id="download-base-dxf">Download base connection DXF</button><button class="secondary-button small" type="button" id="download-base-step">Download STEP (3D)</button>
+      return `<div class="base-detail-actions"><button class="secondary-button small" type="button" id="download-base-dxf">Download base connection DXF</button><button class="secondary-button small" type="button" id="download-base-step">Download STEP (3D)</button>${this.turnTickHtml(section)}
             <small>Elevation and plan of ${this.escape(base.name)} for ${this.escape(section.name)}, on the office CAD layers.</small></div>`;
     },
 
@@ -736,7 +738,7 @@
         if (!r.ok) return;
         const plate = r.plate;
         const text = detail.toDxf(r.model);
-        const name = `${plate.code} ${section.name} base connection`.replace(/[^A-Za-z0-9.]+/g, "-").replace(/^-+|-+$/g, "") + ".dxf";
+        const name = `${plate.code} ${section.name} base connection${r.model.meta.turned ? " turned" : ""}`.replace(/[^A-Za-z0-9.]+/g, "-").replace(/^-+|-+$/g, "") + ".dxf";
         this.downloadText(name, text, "application/dxf");
       } catch (error) {
         this.setProjectStatus(`The detail drawing could not be made: ${error.message}`, true);
@@ -759,6 +761,32 @@
       } catch (error) {
         this.setProjectStatus(`The 3D model could not be made: ${error.message}`, true);
       }
+    },
+
+    // The U post turned 180 degrees (owner, 13 Dec 2026): one tick for the drawing on
+    // the page, the DXF, the record and the STEP model; the plan shows the web along
+    // the other long edge of the plate, every size and dimension stays as it is.
+    turnTickHtml(section) {
+      const D = windpost.baseConnectionDetail;
+      if (!section || section.type !== "U" || !D || !D.uTurned) return "";
+      return `<label class="base-turn" title="The plan shows the post facing the other way (turned 180°, mirrored); no size or dimension changes"><input type="checkbox" id="base-turn-u"${D.uTurned() ? " checked" : ""}> Turn U post 180°</label>`;
+    },
+
+    setUTurned(value) {
+      const D = windpost.baseConnectionDetail;
+      if (!D || !D.setUTurned) return;
+      D.setUTurned(value);
+      this.refreshTurned();
+    },
+
+    refreshTurned() {
+      const D = windpost.baseConnectionDetail;
+      const box = document.getElementById("base-turn-u");
+      if (box) box.checked = D.uTurned();
+      if (!this.lastDesign || !this.lastDesign.valid) return;
+      this.renderConnectionView(this.lastDesign, this.lastConnections);
+      const report = document.getElementById("detailed-report");
+      if (report) report.innerHTML = buildReport(this.lastDesign, this.lastConnections);
     },
 
     downloadText(name, text, type) {

@@ -479,6 +479,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
 .custom-properties dd { margin: 0; font-weight: 700; color: #102743; }
 .base-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; }
 .base-detail-actions small { color: var(--muted); font-size: 12px; }
+.base-turn { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.base-turn input { margin: 0; }
 .base-detail-note { margin: 10px 0 0; color: var(--muted); font-size: 12.5px; }
 
 /* Connection view: the cantilever base connection, elevation and plan. */
@@ -8026,6 +8028,30 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
   }
 
   // ---- the model ---------------------------------------------------------------
+  // U post turned 180 degrees (owner, 13 Dec 2026: "a tick option so it will export it
+  // facing the other way ... it shall not change any geometry"): the plan shows the
+  // post's web along the other long edge of the plate and its flange tips along this
+  // one. Nothing else moves: the post sits in the same box, the elevation looks the
+  // same and every dimension keeps its value and place. One setting for the page,
+  // every drawing and export of a U connection, the record and the STEP model.
+  let turned = false;
+  function setUTurned(value) { turned = !!value; }
+  function uTurned() { return turned; }
+  // mirror plan entities about the plate's centre line y0; a text's spots are mirrored
+  // only inside the post (|y - y0| <= half), its spots beside the plate stay
+  function mirrorPlan(ents, y0, half) {
+    const f = (y) => 2 * y0 - y;
+    ents.forEach((e) => {
+      if (e.t === "line") { e.y1 = f(e.y1); e.y2 = f(e.y2); }
+      else if (e.t === "poly") e.pts = e.pts.map((q) => (q.b ? { ...q, y: f(q.y), b: -q.b } : { ...q, y: f(q.y) }));
+      else if (e.t === "circle") e.y = f(e.y);
+      else if (e.t === "text") {
+        e.y = f(e.y);
+        if (e.auto) e.auto = e.auto.map((sp) => (Math.abs(sp[1] - y0) <= half ? [sp[0], f(sp[1])].concat(sp.slice(2)) : sp));
+      }
+    });
+  }
+
   function newModel(meta) {
     const ents = [], dims = [];
     return {
@@ -8156,6 +8182,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     m.meta.planOrigin = { x: P.ox, y: P.oy };
     // plate
     m.poly(ROLE.steel, [{ x: px(xPlate0), y: py(B / 2) }, { x: px(R), y: py(B / 2) }, { x: px(R), y: py(-B / 2) }, { x: px(xPlate0), y: py(-B / 2) }], true);
+    const turnFrom = m.ents.length;               // the post and the stiffeners at it
     // post: web along the top (Y = b/2), flanges down to the tips (Y = -b/2)
     const T = Math.tan(Math.PI / 8);
     const yW = b / 2, yTip = -b / 2;
@@ -8185,6 +8212,9 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       m.line(ROLE.steel, px(xFront), py(ts / 2), px(R), py(ts / 2));
       m.line(ROLE.steel, px(xFront), py(-ts / 2), px(R), py(-ts / 2));
     }
+    const turn = options.turned != null ? !!options.turned : turned;
+    m.meta.turned = turn;
+    if (turn) mirrorPlan(m.ents.slice(turnFrom), P.oy, b / 2);
     // holes
     rows.forEach((x) => { m.circle(ROLE.anchor, px(x), py(Yb), STD.hole / 2); m.circle(ROLE.anchor, px(x), py(-Yb), STD.hole / 2); });
     // INSIDE LEAF line and its name
@@ -8808,12 +8838,12 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     const db = windpost.connectionsDatabase;
     const plate = db && db.basePlates.find((p) => p.code === base.code);
     if (!plate || !section || (section.type !== "U" && section.type !== "L") || plate.family !== section.type) return { ok: false, reason: "none", base };
-    const key = JSON.stringify([plate, section.name, section.a_mm, section.b_mm, section.t_mm, section.innerRadius_mm, clearance(), lEmbedment()]);
+    const key = JSON.stringify([plate, section.name, section.a_mm, section.b_mm, section.t_mm, section.innerRadius_mm, clearance(), lEmbedment(), turned]);
     if (!memo || memo.key !== key) memo = { key, model: detail(plate, section) };
     return { ok: true, base, plate, model: memo.model };
   }
 
-  windpost.baseConnectionDetail = Object.freeze({ clearance, lEmbedment, LAYERS, ROLE, DIM, STD, detail, forSelection, toDxf, toSvg, overlaps, dimGeom, textW });
+  windpost.baseConnectionDetail = Object.freeze({ clearance, lEmbedment, setUTurned, uTurned, LAYERS, ROLE, DIM, STD, detail, forSelection, toDxf, toSvg, overlaps, dimGeom, textW });
   if (typeof module !== "undefined" && module.exports) module.exports = windpost.baseConnectionDetail;
 })(typeof window !== "undefined" ? window : globalThis);
 
@@ -8900,7 +8930,9 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       c: o.clearance != null ? o.clearance : (D && D.clearance ? D.clearance() : 6),
       emb: o.embedment != null ? o.embedment : (D && D.lEmbedment ? D.lEmbedment() : 90),
       post: o.postLength || POST_LENGTH,
-      anchor: (D && D.STD && D.STD.anchor) || ANCHOR
+      anchor: (D && D.STD && D.STD.anchor) || ANCHOR,
+      // the U post turned 180 degrees, as the page's tick turns the drawings
+      turned: o.turned != null ? !!o.turned : !!(D && D.uTurned && D.uTurned())
     };
   }
 
@@ -8917,6 +8949,11 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       L([xR + t, yW - t - ri], [xR + t, yT]), L([xR + t, yT], [xR, yT])
     ];
   }
+  // the loop mirrored across the plate's centre line (y -> -y), arcs turned the other way
+  const mirrorLoop = (loop) => loop.map((g) => {
+    const m = (q) => [q[0], -q[1]];
+    return g.arc ? A(m(g.a), m(g.b), m(g.c), !g.ccw) : L(m(g.a), m(g.b));
+  });
   function lPostLoop(s, emb, ts) {
     const a = s.a, b = s.b, t = s.t, ri = s.ri, ro = ri + t;
     const xE = emb, xR = emb - a, yI = ts / 2, yO = ts / 2 + t, yT = yO - b;
@@ -8964,7 +9001,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     const out = [];
     // the post, standing on the plate
     out.push({ role: "post", name: `${name} post ${s.name}`.trim(), colour: COLOURS.post,
-      prisms: [prism(PLAN, [0, 0, 0], o.post, isL ? lPostLoop(s, o.emb, ts) : uPostLoop(s, o.c))] });
+      prisms: [prism(PLAN, [0, 0, 0], o.post, isL ? lPostLoop(s, o.emb, ts) : (o.turned ? mirrorLoop(uPostLoop(s, o.c)) : uPostLoop(s, o.c)))] });
     // the base plate, under Y = 0, with its holes
     const holes = [];
     rows.forEach((x) => { holes.push(circle(x, Yb, HOLE_R)); holes.push(circle(x, -Yb, HOLE_R)); });
@@ -9199,7 +9236,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
 
   function forConnection(plate, section, options) {
     const list = parts(plate, section, options);
-    const title = `${plate.name || plate.code} ${section.name || ""} base connection`.replace(/\s+/g, " ").trim();
+    const turned = plate.family === "U" && settings(options).turned;
+    const title = `${plate.name || plate.code} ${section.name || ""} base connection${turned ? " turned" : ""}`.replace(/\s+/g, " ").trim();
     const r = toStep(list, title);
     return { name: title.replace(/[^A-Za-z0-9.]+/g, "-") + ".step", text: r.text, parts: list, stats: r.stats };
   }
@@ -9350,7 +9388,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
     const r = D && D.forSelection ? D.forSelection(c, design.selected.section) : null;
     if (!r || !r.ok) return "";
     return `<figure class="report-figure">${D.toSvg(r.model, { page: true })}
-            <figcaption>${escapeHtml(base.name)} for ${escapeHtml(design.selected.section.name)}: elevation and plan</figcaption></figure>`;
+            <figcaption>${escapeHtml(base.name)} for ${escapeHtml(design.selected.section.name)}: elevation and plan${r.model.meta.turned ? ", post turned 180°" : ""}</figcaption></figure>`;
   }
 
   function connectionsSection(c, number) {
@@ -10800,7 +10838,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       const r = design && D && D.forSelection ? D.forSelection(connections, design.selected.section) : null;
       if (!r || !r.ok) { view.classList.add("hidden"); figure.innerHTML = ""; return; }
       document.getElementById("connection-view-title").textContent =
-        `${r.base.name} for ${design.selected.section.name}: elevation and plan`;
+        `${r.base.name} for ${design.selected.section.name}: elevation and plan${r.model.meta.turned ? ", post turned 180°" : ""}`;
       figure.innerHTML = D.toSvg(r.model, { page: true });
       view.classList.remove("hidden");
     },
@@ -10882,6 +10920,8 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       if (baseDxf) baseDxf.addEventListener("click", () => this.downloadBaseDetail());
       const baseStep = document.getElementById("download-base-step");
       if (baseStep) baseStep.addEventListener("click", () => this.downloadBaseStep());
+      const turnBox = document.getElementById("base-turn-u");
+      if (turnBox) turnBox.addEventListener("change", () => this.setUTurned(turnBox.checked));
       this.renderConnectionView(design, connections);
       document.getElementById("detailed-report").innerHTML = buildReport(design, connections);
       document.getElementById("detailed-section").classList.add("hidden");
@@ -11003,7 +11043,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       const section = design.selected.section;
       if (base.special) return `<p class="base-detail-note">Special design: no standard detail drawing.</p>`;
       if ((section.type !== "U" && section.type !== "L") || !windpost.baseConnectionDetail) return "";
-      return `<div class="base-detail-actions"><button class="secondary-button small" type="button" id="download-base-dxf">Download base connection DXF</button><button class="secondary-button small" type="button" id="download-base-step">Download STEP (3D)</button>
+      return `<div class="base-detail-actions"><button class="secondary-button small" type="button" id="download-base-dxf">Download base connection DXF</button><button class="secondary-button small" type="button" id="download-base-step">Download STEP (3D)</button>${this.turnTickHtml(section)}
             <small>Elevation and plan of ${this.escape(base.name)} for ${this.escape(section.name)}, on the office CAD layers.</small></div>`;
     },
 
@@ -11017,7 +11057,7 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
         if (!r.ok) return;
         const plate = r.plate;
         const text = detail.toDxf(r.model);
-        const name = `${plate.code} ${section.name} base connection`.replace(/[^A-Za-z0-9.]+/g, "-").replace(/^-+|-+$/g, "") + ".dxf";
+        const name = `${plate.code} ${section.name} base connection${r.model.meta.turned ? " turned" : ""}`.replace(/[^A-Za-z0-9.]+/g, "-").replace(/^-+|-+$/g, "") + ".dxf";
         this.downloadText(name, text, "application/dxf");
       } catch (error) {
         this.setProjectStatus(`The detail drawing could not be made: ${error.message}`, true);
@@ -11040,6 +11080,32 @@ details.design-data-step > summary.design-data-summary:hover h3 { color: #0f766e
       } catch (error) {
         this.setProjectStatus(`The 3D model could not be made: ${error.message}`, true);
       }
+    },
+
+    // The U post turned 180 degrees (owner, 13 Dec 2026): one tick for the drawing on
+    // the page, the DXF, the record and the STEP model; the plan shows the web along
+    // the other long edge of the plate, every size and dimension stays as it is.
+    turnTickHtml(section) {
+      const D = windpost.baseConnectionDetail;
+      if (!section || section.type !== "U" || !D || !D.uTurned) return "";
+      return `<label class="base-turn" title="The plan shows the post facing the other way (turned 180°, mirrored); no size or dimension changes"><input type="checkbox" id="base-turn-u"${D.uTurned() ? " checked" : ""}> Turn U post 180°</label>`;
+    },
+
+    setUTurned(value) {
+      const D = windpost.baseConnectionDetail;
+      if (!D || !D.setUTurned) return;
+      D.setUTurned(value);
+      this.refreshTurned();
+    },
+
+    refreshTurned() {
+      const D = windpost.baseConnectionDetail;
+      const box = document.getElementById("base-turn-u");
+      if (box) box.checked = D.uTurned();
+      if (!this.lastDesign || !this.lastDesign.valid) return;
+      this.renderConnectionView(this.lastDesign, this.lastConnections);
+      const report = document.getElementById("detailed-report");
+      if (report) report.innerHTML = buildReport(this.lastDesign, this.lastConnections);
     },
 
     downloadText(name, text, type) {
